@@ -1,22 +1,22 @@
 import { Plus, Search, Settings2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState, useRef } from "react";
-import AdminDashboardTable from "../../components/tables/AdminDashboardTable";
+import AdminGalleryTable from "../../components/tables/AdminGalleryTable";
+import AddNewEntryButton from "../../components/buttons/AddNewEntryButton";
 
 export default function AdminGalleryDashboard() {
   const navigate = useNavigate();
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [panelHeight, setPanelHeight] = useState(0);
-  const [searchQuery, setSearchQuery] = useState("");
   const panelRef = useRef(null);
 
   const toggleAdvancedFilter = () => {
-    setPanelHeight(showAdvancedFilters ? 0 : panelRef.current.scrollHeight);
+    setPanelHeight(showAdvancedFilters ? 0 : (panelRef.current?.scrollHeight ?? 0));
     setShowAdvancedFilters((prev) => !prev);
   };
 
   const addNewEntry = () => {
-    navigate("/admin/create-entry", { replace: true });
+    navigate("/admin/create-entry/gallery", { replace: true });
   };
 
   return (
@@ -29,9 +29,7 @@ export default function AdminGalleryDashboard() {
               <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
               <input
                 type="search"
-                placeholder="Search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search projects..."
                 className="h-full w-full rounded-lg border-2 border-prod-pink pl-10 pr-3 text-lg outline-none focus:ring-2 focus:ring-prod-pink/80"
               />
             </div>
@@ -75,14 +73,8 @@ export default function AdminGalleryDashboard() {
         </div>
 
         {/* table thingy */}
-        <AdminDashboardTable searchQuery={searchQuery} />
-        <div
-          className="z-50 absolute bottom-10 right-10 w-15 h-15 bg-prod-pink text-white rounded-lg transition-transform hover:scale-110"
-          title="Add New Entry"
-          onClick={addNewEntry}
-        >
-          <Plus className="absolute h-10 w-10 top-1/2 -translate-y-1/2 left-1/2 -translate-x-1/2" />
-        </div>
+        <AdminGalleryTable />
+        <AddNewEntryButton />
       </div>
     </div>
   );

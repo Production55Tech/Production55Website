@@ -41,7 +41,7 @@ export default function SignOutButton({ className = "", size = "" }) {
             <div className="flex flex-col gap-3 justify-center">
               <button
                 onClick={signOut}
-                className="px-4 py-2 bg-white text-prod-pink border-2 border-prod-pink rounded-lg hover:bg-red-500 hover:border-white hover:text-white transition-colors"
+                className="px-4 py-2 bg-white text-prod-pink border-2 border-prod-pink rounded-lg hover:bg-prod-pink hover:border-white hover:text-white transition-colors"
               >
                 Yes, byebye!
               </button>

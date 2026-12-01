@@ -1,8 +1,13 @@
 import { Trash2, Pencil } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { getGallery } from "../../db/api/GalleryApi";
 
-const COLUMNS = [
+/**
+ * @typedef {import("../../db/helpers/database.types").Tables<"gallery">} GalleryRow
+ */
+
+const GALLERY_COLUMNS = [
   { key: "title", label: "Title", width: 240, min: 120 },
   { key: "client", label: "Client", width: 200, min: 120 },
   { key: "director", label: "Director", width: 180, min: 100 },
@@ -10,30 +15,39 @@ const COLUMNS = [
   { key: "actions", label: "Actions", width: 110, min: 110 },
 ];
 
-export default function AdminDashboardTable({ searchQuery = "" }) {
-  const [widths, setWidths] = useState(() => COLUMNS.map((c) => c.width));
-  const [projects, setProjects] = useState([]);
-  const [loading, setLoading] = useState(true);
+const SEARCH_KEYS = ["slug", "client", "director", "created_by"];
+
+export default function AdminGalleryTable({
+  initialData = undefined,
+  onEdit = undefined,
+  onDelete = undefined,
+}) {
+  const navigate = useNavigate();
+  const [widths, setWidths] = useState(() => GALLERY_COLUMNS.map((c) => c.width));
+  const [data, setData] = useState(initialData || []);
+  const [loading, setLoading] = useState(!initialData);
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
-    const fetchProjects = async () => {
+    if (initialData) return;
+    const fetchGallery = async () => {
       try {
-        const data = await getGallery();
-        setProjects(data);
+        const result = await getGallery();
+        setData(result);
       } catch (error) {
-        console.error("Failed to fetch projects:", error);
+        console.error("Failed to fetch gallery:", error);
       } finally {
         setLoading(false);
       }
     };
-    fetchProjects();
-  }, []);
+    fetchGallery();
+  }, [initialData]);
 
   const startResize = (e, index) => {
     e.preventDefault();
     const startX = e.clientX;
     const startWidth = widths[index];
-    const min = COLUMNS[index].min;
+    const min = GALLERY_COLUMNS[index].min;
 
     const onMove = (ev) => {
       const next = Math.max(min, startWidth + ev.clientX - startX);
@@ -54,11 +68,17 @@ export default function AdminDashboardTable({ searchQuery = "" }) {
   };
 
   const fixedTotal = widths.reduce((sum, w) => sum + (w ?? 0), 0);
-  const filteredProjects = projects.filter((project) =>
-    `${project.slug ?? ""} ${project.client ?? ""} ${project.director ?? ""} ${project.created_by ?? ""}`
-      .toLowerCase()
-      .includes(searchQuery.toLowerCase()),
-  );
+
+  const filteredData = useMemo(() => {
+    if (!searchQuery) return data;
+    const query = searchQuery.toLowerCase();
+    return data.filter((row) =>
+      SEARCH_KEYS.some((key) => {
+        const value = row[key];
+        return value && String(value).toLowerCase().includes(query);
+      }),
+    );
+  }, [data, searchQuery]);
 
   const formatDate = (dateString) => {
     if (!dateString) return "";
@@ -70,12 +90,21 @@ export default function AdminDashboardTable({ searchQuery = "" }) {
     });
   };
 
-  // TODO: update these functions for crud
-  const UpdateEntry = () => {
-    navigate("/admin/update-entry", { replace: true });
+  const handleEdit = (row) => {
+    if (onEdit) {
+      onEdit(row);
+    } else {
+      navigate(`/admin/update-entry?id=${row.id}&type=gallery`, {
+        replace: true,
+      });
+    }
   };
 
-  const DeleteEntry = () => {};
+  const handleDelete = async (row) => {
+    if (onDelete) {
+      await onDelete(row);
+    }
+  };
 
   if (loading) {
     return (
@@ -95,14 +124,14 @@ export default function AdminDashboardTable({ searchQuery = "" }) {
           style={{ minWidth: fixedTotal + 120 }}
         >
           <colgroup>
-            {COLUMNS.map((col, i) => (
+            {GALLERY_COLUMNS.map((col, i) => (
               <col key={col.key} style={widths[i] ? { width: widths[i] } : undefined} />
             ))}
           </colgroup>
 
           <thead className="sticky top-0 z-10 bg-[#232323] text-xs uppercase tracking-wide text-gray-400">
             <tr>
-              {COLUMNS.map((col, i) => (
+              {GALLERY_COLUMNS.map((col, i) => (
                 <th
                   key={col.key}
                   className={`relative px-4 py-3 font-medium ${
@@ -111,8 +140,7 @@ export default function AdminDashboardTable({ searchQuery = "" }) {
                 >
                   <span className="block truncate">{col.label}</span>
 
-                  {/* resize handle: every column except the last */}
-                  {i < COLUMNS.length - 1 && (
+                  {i < GALLERY_COLUMNS.length - 1 && (
                     <div
                       onPointerDown={(e) => startResize(e, i)}
                       className="group absolute -right-1.5 top-0 z-10 flex h-full w-3 cursor-col-resize touch-none items-center justify-center"
@@ -126,45 +154,50 @@ export default function AdminDashboardTable({ searchQuery = "" }) {
           </thead>
 
           <tbody>
-            {filteredProjects.map((project) => (
+            {filteredData.map((row) => (
               <tr
-                key={project.id}
+                key={row.id}
                 className="odd:bg-white/3 even:bg-white/4 cursor-pointer transition-colors hover:bg-white/10 font-prodFont"
               >
-                <td className="truncate px-4 py-3 font-medium">{project.slug ?? "Untitled"}</td>
-                <td className="truncate px-4 py-3 text-gray-300">{project.client ?? "—"}</td>
-                <td className="truncate px-4 py-3 text-gray-300">{project.director ?? "—"}</td>
-                <td className="truncate px-4 py-3 text-gray-300">
-                  {formatDate(project.created_at)}
-                </td>
-                <td className="px-4 py-3">
-                  <div className="flex justify-end gap-1">
-                    <button
-                      onClick={UpdateEntry}
-                      title="Edit"
-                      type="button"
-                      aria-label={`Edit ${project.slug ?? "project"}`}
-                      className="rounded-lg p-3 text-gray-300 transition-colors hover:bg-white/10 hover:text-prod-pink"
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </button>
-                    <button
-                      onClick={DeleteEntry}
-                      title="Delete"
-                      type="button"
-                      aria-label={`Delete ${project.slug ?? "project"}`}
-                      className="rounded-lg p-3 text-gray-300 transition-colors hover:bg-red-500/20 hover:text-red-500"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                </td>
+                {GALLERY_COLUMNS.map((col) => (
+                  <td key={col.key} className="truncate px-4 py-3">
+                    {col.key === "created_at" ? (
+                      formatDate(row[col.key])
+                    ) : col.key === "actions" ? (
+                      <div className="flex justify-end gap-1">
+                        <button
+                          onClick={() => handleEdit(row)}
+                          title="Edit"
+                          type="button"
+                          aria-label={`Edit ${row.slug ?? row.id}`}
+                          className="rounded-lg p-3 text-gray-300 transition-colors hover:bg-white/10 hover:text-prod-pink"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(row)}
+                          title="Delete"
+                          type="button"
+                          aria-label={`Delete ${row.slug ?? row.id}`}
+                          className="rounded-lg p-3 text-gray-300 transition-colors hover:bg-red-500/20 hover:text-red-500"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ) : (
+                      (row[col.key] ?? "—")
+                    )}
+                  </td>
+                ))}
               </tr>
             ))}
 
-            {filteredProjects.length === 0 && (
+            {filteredData.length === 0 && (
               <tr>
-                <td colSpan={COLUMNS.length} className="px-4 py-12 text-center text-gray-400">
+                <td
+                  colSpan={GALLERY_COLUMNS.length}
+                  className="px-4 py-12 text-center text-gray-400"
+                >
                   {searchQuery ? "No projects found." : "No projects yet."}
                 </td>
               </tr>

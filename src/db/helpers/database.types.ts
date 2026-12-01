@@ -17,17 +17,15 @@ export type Database = {
       crew: {
         Row: {
           created_at: string
-          created_by: string | null
           id: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          created_by?: string | null
           id?: number
         }
         Update: {
           created_at?: string
-          created_by?: string | null
           id?: number
         }
         Relationships: []
@@ -37,49 +35,142 @@ export type Database = {
           brief_description: string | null
           client: string | null
           created_at: string
-          created_by: string | null
           director: string | null
           full_description: string | null
           id: number
           slug: string | null
+          title: string | null
         }
+        ComputedFields: never
         Insert: {
           brief_description?: string | null
           client?: string | null
           created_at?: string
-          created_by?: string | null
           director?: string | null
           full_description?: string | null
           id?: number
           slug?: string | null
+          title?: string | null
         }
         Update: {
           brief_description?: string | null
           client?: string | null
           created_at?: string
-          created_by?: string | null
           director?: string | null
           full_description?: string | null
           id?: number
           slug?: string | null
+          title?: string | null
         }
         Relationships: []
       }
       gear: {
         Row: {
+          category: Database["public"]["Enums"]["gear_category"]
           created_at: string
-          created_by: string | null
+          description: string | null
+          equipment_name: string | null
           id: number
+          price: number | null
+          quantity: number | null
         }
+        ComputedFields: never
         Insert: {
+          category: Database["public"]["Enums"]["gear_category"]
           created_at?: string
-          created_by?: string | null
+          description?: string | null
+          equipment_name?: string | null
           id?: number
+          price?: number | null
+          quantity?: number | null
         }
         Update: {
+          category?: Database["public"]["Enums"]["gear_category"]
           created_at?: string
-          created_by?: string | null
+          description?: string | null
+          equipment_name?: string | null
           id?: number
+          price?: number | null
+          quantity?: number | null
+        }
+        Relationships: []
+      }
+      media: {
+        Row: {
+          alt_text: string | null
+          caption: string | null
+          created_at: string | null
+          display_order: number | null
+          duration_seconds: number | null
+          entity_id: number
+          entity_type: string
+          file_extension: string
+          file_name: string
+          file_path: string
+          file_size: number
+          height: number | null
+          id: number
+          media_type: string
+          mime_type: string
+          processing_error: string | null
+          role: string | null
+          status: string | null
+          storage_bucket: string | null
+          storage_provider: string | null
+          updated_at: string | null
+          uploaded_by: string | null
+          width: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          alt_text?: string | null
+          caption?: string | null
+          created_at?: string | null
+          display_order?: number | null
+          duration_seconds?: number | null
+          entity_id: number
+          entity_type: string
+          file_extension: string
+          file_name: string
+          file_path: string
+          file_size: number
+          height?: number | null
+          id?: number
+          media_type: string
+          mime_type: string
+          processing_error?: string | null
+          role?: string | null
+          status?: string | null
+          storage_bucket?: string | null
+          storage_provider?: string | null
+          updated_at?: string | null
+          uploaded_by?: string | null
+          width?: number | null
+        }
+        Update: {
+          alt_text?: string | null
+          caption?: string | null
+          created_at?: string | null
+          display_order?: number | null
+          duration_seconds?: number | null
+          entity_id?: number
+          entity_type?: string
+          file_extension?: string
+          file_name?: string
+          file_path?: string
+          file_size?: number
+          height?: number | null
+          id?: number
+          media_type?: string
+          mime_type?: string
+          processing_error?: string | null
+          role?: string | null
+          status?: string | null
+          storage_bucket?: string | null
+          storage_provider?: string | null
+          updated_at?: string | null
+          uploaded_by?: string | null
+          width?: number | null
         }
         Relationships: []
       }
@@ -91,7 +182,22 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      gear_category:
+        | "camera"
+        | "lens"
+        | "lens_adapter"
+        | "camera_support"
+        | "monitoring"
+        | "power"
+        | "filter"
+        | "mattebox"
+        | "lighting"
+        | "grip"
+        | "sound_recorder"
+        | "microphone"
+        | "boom_poles"
+        | "windjammer"
+        | "sound_accessories"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -218,6 +324,24 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      gear_category: [
+        "camera",
+        "lens",
+        "lens_adapter",
+        "camera_support",
+        "monitoring",
+        "power",
+        "filter",
+        "mattebox",
+        "lighting",
+        "grip",
+        "sound_recorder",
+        "microphone",
+        "boom_poles",
+        "windjammer",
+        "sound_accessories",
+      ],
+    },
   },
 } as const

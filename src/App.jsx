@@ -17,8 +17,12 @@ import ClientPageLayout from "./components/layouts/ClientPageLayout";
 import { RequireAdmin } from "./db/services/adminAuthServices";
 import RedirectIfAuthed from "./db/services/redirectIfLoggedIn";
 import AdminPageLayout from "./components/layouts/AdminPageLayout";
-import CreateEntry from "./pages/admin/CreateEntry";
-import UpdateEntry from "./pages/admin/UpdateEntry";
+import CreateGalleryEntry from "./pages/admin/CreateGalleryEntry";
+import CreateCrewEntry from "./pages/admin/CreateCrewEntry";
+import CreateGearEntry from "./pages/admin/CreateGearEntry";
+import UpdateGalleryEntry from "./pages/admin/UpdateGalleryEntry";
+import UpdateCrewEntry from "./pages/admin/UpdateCrewEntry";
+import UpdateGearEntry from "./pages/admin/UpdateGearEntry";
 
 function App() {
   return (
@@ -47,8 +51,12 @@ function App() {
               <Route path="/admin/dashboard/gallery" element={<AdminGalleryDashboard />} />
               <Route path="/admin/dashboard/crew" element={<AdminCrewDashboard />} />
               <Route path="/admin/dashboard/gear" element={<AdminGearDashboard />} />
-              <Route path="/admin/create-entry" element={<CreateEntry />} />
-              <Route path="/admin/update-entry" element={<UpdateEntry />} />
+              <Route path="/admin/create-entry/gallery" element={<CreateGalleryEntry />} />
+              <Route path="/admin/create-entry/crew" element={<CreateCrewEntry />} />
+              <Route path="/admin/create-entry/gear" element={<CreateGearEntry />} />
+              <Route path="/admin/update-entry/gallery" element={<UpdateGalleryEntry />} />
+              <Route path="/admin/update-entry/crew" element={<UpdateCrewEntry />} />
+              <Route path="/admin/update-entry/gear" element={<UpdateGearEntry />} />
             </Route>
           </Route>
         </Routes>

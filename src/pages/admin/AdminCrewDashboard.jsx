@@ -1,16 +1,22 @@
-import { Search, Settings2 } from "lucide-react";
+import { Plus, Search, Settings2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { useState, useRef } from "react";
-import AdminDashboardTable from "../../components/tables/AdminDashboardTable";
+import AdminCrewTable from "../../components/tables/AdminCrewTable";
+import AddNewEntryButton from "../../components/buttons/AddNewEntryButton";
 
 export default function AdminCrewDashboard() {
+  const navigate = useNavigate();
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [panelHeight, setPanelHeight] = useState(0);
-  const [searchQuery, setSearchQuery] = useState("");
   const panelRef = useRef(null);
 
   const toggleAdvancedFilter = () => {
-    setPanelHeight(showAdvancedFilters ? 0 : panelRef.current.scrollHeight);
+    setPanelHeight(showAdvancedFilters ? 0 : (panelRef.current?.scrollHeight ?? 0));
     setShowAdvancedFilters((prev) => !prev);
+  };
+
+  const addNewEntry = () => {
+    navigate("/admin/create-entry/crew", { replace: true });
   };
 
   return (
@@ -23,9 +29,7 @@ export default function AdminCrewDashboard() {
               <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
               <input
                 type="search"
-                placeholder="Search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search crew members..."
                 className="h-full w-full rounded-lg border-2 border-prod-pink pl-10 pr-3 text-lg outline-none focus:ring-2 focus:ring-prod-pink/80"
               />
             </div>
@@ -69,7 +73,8 @@ export default function AdminCrewDashboard() {
         </div>
 
         {/* table thingy */}
-        <AdminDashboardTable searchQuery={searchQuery} />
+        <AdminCrewTable />
+        <AddNewEntryButton />
       </div>
     </div>
   );

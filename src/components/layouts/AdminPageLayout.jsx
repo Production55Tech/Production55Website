@@ -7,7 +7,6 @@ export default function AdminPageLayout() {
     <>
       <div className="w-screen h-screen flex flex-row">
         <AdminSidebar value="gallery" />
-        <AddNewEntryButton />
         <Outlet />
       </div>
     </>
