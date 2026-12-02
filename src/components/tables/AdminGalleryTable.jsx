@@ -15,18 +15,29 @@ const GALLERY_COLUMNS = [
   { key: "actions", label: "Actions", width: 110, min: 110 },
 ];
 
-const SEARCH_KEYS = ["slug", "client", "director", "created_by"];
+const SEARCH_KEYS = ["title", "slug", "client", "director", "created_at"];
 
 export default function AdminGalleryTable({
   initialData = undefined,
   onEdit = undefined,
   onDelete = undefined,
+  searchQuery = "",
+  onSearchChange = undefined,
 }) {
   const navigate = useNavigate();
   const [widths, setWidths] = useState(() => GALLERY_COLUMNS.map((c) => c.width));
   const [data, setData] = useState(initialData || []);
   const [loading, setLoading] = useState(!initialData);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [internalSearchQuery, setInternalSearchQuery] = useState("");
+
+  const effectiveSearchQuery = searchQuery || internalSearchQuery;
+  const handleSearchChange = (value) => {
+    if (onSearchChange) {
+      onSearchChange(value);
+    } else {
+      setInternalSearchQuery(value);
+    }
+  };
 
   useEffect(() => {
     if (initialData) return;
@@ -70,15 +81,15 @@ export default function AdminGalleryTable({
   const fixedTotal = widths.reduce((sum, w) => sum + (w ?? 0), 0);
 
   const filteredData = useMemo(() => {
-    if (!searchQuery) return data;
-    const query = searchQuery.toLowerCase();
+    if (!effectiveSearchQuery) return data;
+    const query = effectiveSearchQuery.toLowerCase();
     return data.filter((row) =>
       SEARCH_KEYS.some((key) => {
         const value = row[key];
         return value && String(value).toLowerCase().includes(query);
       }),
     );
-  }, [data, searchQuery]);
+  }, [data, effectiveSearchQuery]);
 
   const formatDate = (dateString) => {
     if (!dateString) return "";

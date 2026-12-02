@@ -8,6 +8,7 @@ export default function AdminCrewDashboard() {
   const navigate = useNavigate();
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [panelHeight, setPanelHeight] = useState(0);
+  const [searchQuery, setSearchQuery] = useState("");
   const panelRef = useRef(null);
 
   const toggleAdvancedFilter = () => {
@@ -30,6 +31,8 @@ export default function AdminCrewDashboard() {
               <input
                 type="search"
                 placeholder="Search crew members..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
                 className="h-full w-full rounded-lg border-2 border-prod-pink pl-10 pr-3 text-lg outline-none focus:ring-2 focus:ring-prod-pink/80"
               />
             </div>
@@ -73,7 +76,7 @@ export default function AdminCrewDashboard() {
         </div>
 
         {/* table thingy */}
-        <AdminCrewTable />
+        <AdminCrewTable searchQuery={searchQuery} onSearchChange={setSearchQuery} />
         <AddNewEntryButton />
       </div>
     </div>

@@ -16,12 +16,27 @@ const CREW_COLUMNS = [
 
 const SEARCH_KEYS = ["id", "created_by"];
 
-export default function AdminCrewTable({ initialData = undefined, onEdit = undefined, onDelete = undefined }) {
+export default function AdminCrewTable({
+  initialData = undefined,
+  onEdit = undefined,
+  onDelete = undefined,
+  searchQuery = "",
+  onSearchChange = undefined,
+}) {
   const navigate = useNavigate();
   const [widths, setWidths] = useState(() => CREW_COLUMNS.map((c) => c.width));
   const [data, setData] = useState(initialData || []);
   const [loading, setLoading] = useState(!initialData);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [internalSearchQuery, setInternalSearchQuery] = useState("");
+
+  const effectiveSearchQuery = searchQuery || internalSearchQuery;
+  const handleSearchChange = (value) => {
+    if (onSearchChange) {
+      onSearchChange(value);
+    } else {
+      setInternalSearchQuery(value);
+    }
+  };
 
   useEffect(() => {
     if (initialData) return;
@@ -65,15 +80,15 @@ export default function AdminCrewTable({ initialData = undefined, onEdit = undef
   const fixedTotal = widths.reduce((sum, w) => sum + (w ?? 0), 0);
 
   const filteredData = useMemo(() => {
-    if (!searchQuery) return data;
-    const query = searchQuery.toLowerCase();
+    if (!effectiveSearchQuery) return data;
+    const query = effectiveSearchQuery.toLowerCase();
     return data.filter((row) =>
       SEARCH_KEYS.some((key) => {
         const value = row[key];
         return value && String(value).toLowerCase().includes(query);
-      })
+      }),
     );
-  }, [data, searchQuery]);
+  }, [data, effectiveSearchQuery]);
 
   const formatDate = (dateString) => {
     if (!dateString) return "";
@@ -154,32 +169,32 @@ export default function AdminCrewTable({ initialData = undefined, onEdit = undef
               >
                 {CREW_COLUMNS.map((col) => (
                   <td key={col.key} className="truncate px-4 py-3">
-                    {col.key === "created_at"
-                      ? formatDate(row[col.key])
-                      : col.key === "actions"
-                      ? (
-                        <div className="flex justify-end gap-1">
-                          <button
-                            onClick={() => handleEdit(row)}
-                            title="Edit"
-                            type="button"
-                            aria-label={`Edit ${row.id}`}
-                            className="rounded-lg p-3 text-gray-300 transition-colors hover:bg-white/10 hover:text-prod-pink"
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </button>
-                          <button
-                            onClick={() => handleDelete(row)}
-                            title="Delete"
-                            type="button"
-                            aria-label={`Delete ${row.id}`}
-                            className="rounded-lg p-3 text-gray-300 transition-colors hover:bg-red-500/20 hover:text-red-500"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      )
-                      : row[col.key] ?? "—"}
+                    {col.key === "created_at" ? (
+                      formatDate(row[col.key])
+                    ) : col.key === "actions" ? (
+                      <div className="flex justify-end gap-1">
+                        <button
+                          onClick={() => handleEdit(row)}
+                          title="Edit"
+                          type="button"
+                          aria-label={`Edit ${row.id}`}
+                          className="rounded-lg p-3 text-gray-300 transition-colors hover:bg-white/10 hover:text-prod-pink"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(row)}
+                          title="Delete"
+                          type="button"
+                          aria-label={`Delete ${row.id}`}
+                          className="rounded-lg p-3 text-gray-300 transition-colors hover:bg-red-500/20 hover:text-red-500"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ) : (
+                      (row[col.key] ?? "—")
+                    )}
                   </td>
                 ))}
               </tr>
