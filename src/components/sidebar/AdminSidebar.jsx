@@ -70,7 +70,7 @@ export default function AdminSidebar() {
           );
         })}
       </nav>
-      <div className="mx-auto border-t border-white/10 pt-4">
+      <div className="mx-auto pt-4">
         <SignOutButton
           size={35}
           className="p-3 rounded-lg transition-colors ease-in-out duration-300 hover:text-red-500 hover:bg-[#262626] z-50"
