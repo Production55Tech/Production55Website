@@ -3,9 +3,7 @@ import Home from "./pages/client/Home";
 import Gallery from "./pages/client/Gallery";
 import Crew from "./pages/client/Crew";
 import CrewMember from "./pages/client/CrewMember";
-import Gears from "./pages/client/Gears";
-import GearDetail from "./pages/client/GearDetail";
-import Reviews from "./pages/client/Reviews";
+import Gear from "./pages/client/Gear";
 import Contact from "./pages/client/Contact";
 import AboutUs from "./pages/client/AboutUs";
 import AdminLogin from "./pages/admin/AdminLogin";
@@ -34,9 +32,7 @@ function App() {
             <Route path="/gallery/:slug?" element={<Gallery />} />
             <Route path="/crew" element={<Crew />} />
             <Route path="/crew/:id" element={<CrewMember />} />
-            <Route path="/gears" element={<Gears />} />
-            <Route path="/gears/:id" element={<GearDetail />} />
-            <Route path="/reviews" element={<Reviews />} />
+            <Route path="/gears" element={<Gear />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/about-us" element={<AboutUs />} />
             <Route path="*" element={<NotFound />} />

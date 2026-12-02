@@ -7,7 +7,7 @@ export default function ClientPageLayout() {
     <>
       <ClientHeader />
       <Outlet />
-      <ClientFooter />
+      {/* <ClientFooter /> */}
     </>
   );
 }
