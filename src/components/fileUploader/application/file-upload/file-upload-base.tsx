@@ -243,7 +243,7 @@ export const FileUploadDropZone = ({
             isInvalid && "text-error-primary",
           )}
         >
-          {hint || "SVG, PNG, JPG or GIF"}
+          {hint || "PNG, JPG, GIF, MP4 (dipako sure unsay pwede nga formats)"}
         </p>
       </div>
     </div>
@@ -294,7 +294,7 @@ export const FileListItemProgressBar = ({
     <motion.li
       layout="position"
       className={cx(
-        "relative flex gap-3 rounded-lg bg-primary p-4 border border-dashed border-white/70 transition-shadow duration-100 ease-linear ring-inset",
+        "relative flex gap-3 rounded-lg bg-primary p-4 border border-dashed border-white/40 transition-shadow duration-100 ease-linear ring-inset",
         failed && "ring-2 ring-error",
         isComplete && "border-solid",
         className,
