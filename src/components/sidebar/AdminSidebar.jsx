@@ -1,15 +1,15 @@
 import { useLocation } from "react-router-dom";
 import SignOutButton from "../buttons/SignoutButton";
 import ProdLogoWhite from "../../assets/logos/prod55-white.png";
-import { Camera, Images, UserGroup } from "lucide-react";
+import { Camera, Image, UserGroup } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
 const NAV_ITEMS = [
   {
-    key: "gallery",
-    path: "/admin/dashboard/gallery",
-    icon: Images,
-    label: "Gallery",
+    key: "project",
+    path: "/admin/dashboard/project",
+    icon: Image,
+    label: "Projects",
   },
   {
     key: "crew",
@@ -30,10 +30,10 @@ export default function AdminSidebar() {
 
   const getActiveKey = () => {
     const pathname = location.pathname;
-    if (pathname.includes("/gallery")) return "gallery";
+    if (pathname.includes("/project")) return "project";
     if (pathname.includes("/crew")) return "crew";
     if (pathname.includes("/gear")) return "gear";
-    return "gallery";
+    return "project";
   };
 
   const currentSelectedPage = getActiveKey();

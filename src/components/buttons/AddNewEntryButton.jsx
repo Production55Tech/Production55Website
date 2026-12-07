@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 const ENTRY_TYPES = [
-  { label: "New Project", path: "/admin/create-entry/gallery" },
+  { label: "New Project", path: "/admin/create-entry/project" },
   { label: "New Crew", path: "/admin/create-entry/crew" },
   { label: "New Gear", path: "/admin/create-entry/gear" },
 ];

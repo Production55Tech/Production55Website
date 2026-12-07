@@ -1,10 +1,10 @@
 import { Plus, Search, Settings2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState, useRef } from "react";
-import AdminGalleryTable from "../../components/tables/AdminGalleryTable";
+import AdminProjectTable from "../../components/tables/AdminProjectTable";
 import AddNewEntryButton from "../../components/buttons/AddNewEntryButton";
 
-export default function AdminGalleryDashboard() {
+export default function AdminProjectDashboard() {
   const navigate = useNavigate();
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [panelHeight, setPanelHeight] = useState(0);
@@ -17,7 +17,7 @@ export default function AdminGalleryDashboard() {
   };
 
   const addNewEntry = () => {
-    navigate("/admin/create-entry/gallery", { replace: true });
+    navigate("/admin/create-entry/project", { replace: true });
   };
 
   return (
@@ -76,7 +76,7 @@ export default function AdminGalleryDashboard() {
         </div>
 
         {/* table thingy */}
-        <AdminGalleryTable searchQuery={searchQuery} onSearchChange={setSearchQuery} />
+        <AdminProjectTable searchQuery={searchQuery} onSearchChange={setSearchQuery} />
         <AddNewEntryButton />
       </div>
     </div>

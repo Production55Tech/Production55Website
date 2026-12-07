@@ -22,7 +22,7 @@ export default function AdminLogin() {
 
     try {
       await authService.signIn(email, password);
-      navigate("/admin/dashboard/gallery", { replace: true });
+      navigate("/admin/dashboard/project", { replace: true });
     } catch (err) {
       setErrorMessage(getLoginErrorMessage(err));
     } finally {

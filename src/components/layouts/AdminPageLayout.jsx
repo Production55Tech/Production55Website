@@ -6,7 +6,7 @@ export default function AdminPageLayout() {
   return (
     <>
       <div className="w-screen h-screen flex flex-row">
-        <AdminSidebar value="gallery" />
+        <AdminSidebar />
         <Outlet />
       </div>
     </>

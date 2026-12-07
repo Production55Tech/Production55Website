@@ -1,13 +1,13 @@
 import { Trash2, Pencil } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { getGallery } from "../../db/api/GalleryApi";
+import { getProjects } from "../../db/api/ProjectApi";
 
 /**
- * @typedef {import("../../db/helpers/database.types").Tables<"gallery">} GalleryRow
+ * @typedef {import("../../db/helpers/database.types").Tables<"project">} ProjectRow
  */
 
-const GALLERY_COLUMNS = [
+const PROJECT_COLUMNS = [
   { key: "title", label: "Title", width: 240, min: 120 },
   { key: "client", label: "Client", width: 200, min: 120 },
   { key: "director", label: "Director", width: 180, min: 100 },
@@ -17,7 +17,7 @@ const GALLERY_COLUMNS = [
 
 const SEARCH_KEYS = ["title", "slug", "client", "director", "created_at"];
 
-export default function AdminGalleryTable({
+export default function AdminProjectTable({
   initialData = undefined,
   onEdit = undefined,
   onDelete = undefined,
@@ -25,7 +25,7 @@ export default function AdminGalleryTable({
   onSearchChange = undefined,
 }) {
   const navigate = useNavigate();
-  const [widths, setWidths] = useState(() => GALLERY_COLUMNS.map((c) => c.width));
+  const [widths, setWidths] = useState(() => PROJECT_COLUMNS.map((c) => c.width));
   const [data, setData] = useState(initialData || []);
   const [loading, setLoading] = useState(!initialData);
   const [internalSearchQuery, setInternalSearchQuery] = useState("");
@@ -41,24 +41,24 @@ export default function AdminGalleryTable({
 
   useEffect(() => {
     if (initialData) return;
-    const fetchGallery = async () => {
+    const fetchProjects = async () => {
       try {
-        const result = await getGallery();
+        const result = await getProjects();
         setData(result);
       } catch (error) {
-        console.error("Failed to fetch gallery:", error);
+        console.error("Failed to fetch project:", error);
       } finally {
         setLoading(false);
       }
     };
-    fetchGallery();
+    fetchProjects();
   }, [initialData]);
 
   const startResize = (e, index) => {
     e.preventDefault();
     const startX = e.clientX;
     const startWidth = widths[index];
-    const min = GALLERY_COLUMNS[index].min;
+    const min = PROJECT_COLUMNS[index].min;
 
     const onMove = (ev) => {
       const next = Math.max(min, startWidth + ev.clientX - startX);
@@ -105,7 +105,7 @@ export default function AdminGalleryTable({
     if (onEdit) {
       onEdit(row);
     } else {
-      navigate(`/admin/update-entry?id=${row.id}&type=gallery`, {
+      navigate(`/admin/update-entry?id=${row.id}&type=project`, {
         replace: true,
       });
     }
@@ -135,14 +135,14 @@ export default function AdminGalleryTable({
           style={{ minWidth: fixedTotal + 120 }}
         >
           <colgroup>
-            {GALLERY_COLUMNS.map((col, i) => (
+            {PROJECT_COLUMNS.map((col, i) => (
               <col key={col.key} style={widths[i] ? { width: widths[i] } : undefined} />
             ))}
           </colgroup>
 
           <thead className="sticky top-0 z-10 bg-[#232323] text-xs uppercase tracking-wide text-gray-400">
             <tr>
-              {GALLERY_COLUMNS.map((col, i) => (
+              {PROJECT_COLUMNS.map((col, i) => (
                 <th
                   key={col.key}
                   className={`relative px-4 py-3 font-medium ${
@@ -151,7 +151,7 @@ export default function AdminGalleryTable({
                 >
                   <span className="block truncate">{col.label}</span>
 
-                  {i < GALLERY_COLUMNS.length - 1 && (
+                  {i < PROJECT_COLUMNS.length - 1 && (
                     <div
                       onPointerDown={(e) => startResize(e, i)}
                       className="group absolute -right-1.5 top-0 z-10 flex h-full w-3 cursor-col-resize touch-none items-center justify-center"
@@ -170,7 +170,7 @@ export default function AdminGalleryTable({
                 key={row.id}
                 className="odd:bg-white/3 even:bg-white/4 cursor-pointer transition-colors hover:bg-white/10 font-prodFont"
               >
-                {GALLERY_COLUMNS.map((col) => (
+                {PROJECT_COLUMNS.map((col) => (
                   <td key={col.key} className="truncate px-4 py-3">
                     {col.key === "created_at" ? (
                       formatDate(row[col.key])
@@ -206,7 +206,7 @@ export default function AdminGalleryTable({
             {filteredData.length === 0 && (
               <tr>
                 <td
-                  colSpan={GALLERY_COLUMNS.length}
+                  colSpan={PROJECT_COLUMNS.length}
                   className="px-4 py-12 text-center text-gray-400"
                 >
                   {searchQuery ? "No projects found." : "No projects yet."}

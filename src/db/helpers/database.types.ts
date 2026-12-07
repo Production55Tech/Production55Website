@@ -17,50 +17,19 @@ export type Database = {
       crew: {
         Row: {
           created_at: string
+          crew_name: string | null
           id: number
         }
         ComputedFields: never
         Insert: {
           created_at?: string
+          crew_name?: string | null
           id?: number
         }
         Update: {
           created_at?: string
+          crew_name?: string | null
           id?: number
-        }
-        Relationships: []
-      }
-      gallery: {
-        Row: {
-          brief_description: string | null
-          client: string | null
-          created_at: string
-          director: string | null
-          full_description: string | null
-          id: number
-          slug: string | null
-          title: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          brief_description?: string | null
-          client?: string | null
-          created_at?: string
-          director?: string | null
-          full_description?: string | null
-          id?: number
-          slug?: string | null
-          title?: string | null
-        }
-        Update: {
-          brief_description?: string | null
-          client?: string | null
-          created_at?: string
-          director?: string | null
-          full_description?: string | null
-          id?: number
-          slug?: string | null
-          title?: string | null
         }
         Relationships: []
       }
@@ -97,80 +66,91 @@ export type Database = {
       }
       media: {
         Row: {
-          alt_text: string | null
-          caption: string | null
-          created_at: string | null
+          created_at: string
+          crew_id: number | null
           display_order: number | null
-          duration_seconds: number | null
-          entity_id: number
-          entity_type: string
-          file_extension: string
-          file_name: string
-          file_path: string
-          file_size: number
-          height: number | null
+          file_path: string | null
+          gear_id: number | null
           id: number
-          media_type: string
-          mime_type: string
-          processing_error: string | null
-          role: string | null
-          status: string | null
-          storage_bucket: string | null
-          storage_provider: string | null
-          updated_at: string | null
-          uploaded_by: string | null
-          width: number | null
+          is_thumbnail: boolean
+          project_id: number | null
         }
         ComputedFields: never
         Insert: {
-          alt_text?: string | null
-          caption?: string | null
-          created_at?: string | null
+          created_at?: string
+          crew_id?: number | null
           display_order?: number | null
-          duration_seconds?: number | null
-          entity_id: number
-          entity_type: string
-          file_extension: string
-          file_name: string
-          file_path: string
-          file_size: number
-          height?: number | null
+          file_path?: string | null
+          gear_id?: number | null
           id?: number
-          media_type: string
-          mime_type: string
-          processing_error?: string | null
-          role?: string | null
-          status?: string | null
-          storage_bucket?: string | null
-          storage_provider?: string | null
-          updated_at?: string | null
-          uploaded_by?: string | null
-          width?: number | null
+          is_thumbnail?: boolean
+          project_id?: number | null
         }
         Update: {
-          alt_text?: string | null
-          caption?: string | null
-          created_at?: string | null
+          created_at?: string
+          crew_id?: number | null
           display_order?: number | null
-          duration_seconds?: number | null
-          entity_id?: number
-          entity_type?: string
-          file_extension?: string
-          file_name?: string
-          file_path?: string
-          file_size?: number
-          height?: number | null
+          file_path?: string | null
+          gear_id?: number | null
           id?: number
-          media_type?: string
-          mime_type?: string
-          processing_error?: string | null
-          role?: string | null
-          status?: string | null
-          storage_bucket?: string | null
-          storage_provider?: string | null
-          updated_at?: string | null
-          uploaded_by?: string | null
-          width?: number | null
+          is_thumbnail?: boolean
+          project_id?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "media_crew_id_fkey"
+            columns: ["crew_id"]
+            isOneToOne: false
+            referencedRelation: "crew"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "media_gear_id_fkey"
+            columns: ["gear_id"]
+            isOneToOne: false
+            referencedRelation: "gear"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "media_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "project"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project: {
+        Row: {
+          brief_description: string | null
+          client: string | null
+          created_at: string
+          director: string | null
+          full_description: string | null
+          id: number
+          slug: string | null
+          title: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          brief_description?: string | null
+          client?: string | null
+          created_at?: string
+          director?: string | null
+          full_description?: string | null
+          id?: number
+          slug?: string | null
+          title?: string | null
+        }
+        Update: {
+          brief_description?: string | null
+          client?: string | null
+          created_at?: string
+          director?: string | null
+          full_description?: string | null
+          id?: number
+          slug?: string | null
+          title?: string | null
         }
         Relationships: []
       }

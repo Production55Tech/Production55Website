@@ -7,7 +7,7 @@ import Gear from "./pages/client/Gear";
 import Contact from "./pages/client/Contact";
 import AboutUs from "./pages/client/AboutUs";
 import AdminLogin from "./pages/admin/AdminLogin";
-import AdminGalleryDashboard from "./pages/admin/AdminGalleryDashboard";
+import AdminProjectDashboard from "./pages/admin/AdminProjectDashboard";
 import AdminCrewDashboard from "./pages/admin/AdminCrewDashboard";
 import AdminGearDashboard from "./pages/admin/AdminGearDashboard";
 import NotFound from "./pages/client/NotFound";
@@ -15,10 +15,10 @@ import ClientPageLayout from "./components/layouts/ClientPageLayout";
 import { RequireAdmin } from "./db/services/adminAuthServices";
 import RedirectIfAuthed from "./db/services/redirectIfLoggedIn";
 import AdminPageLayout from "./components/layouts/AdminPageLayout";
-import CreateGalleryEntry from "./pages/admin/CreateGalleryEntry";
+import CreateProjectEntry from "./pages/admin/CreateProjectEntry";
 import CreateCrewEntry from "./pages/admin/CreateCrewEntry";
 import CreateGearEntry from "./pages/admin/CreateGearEntry";
-import UpdateGalleryEntry from "./pages/admin/UpdateGalleryEntry";
+import UpdateProjectEntry from "./pages/admin/UpdateProjectEntry";
 import UpdateCrewEntry from "./pages/admin/UpdateCrewEntry";
 import UpdateGearEntry from "./pages/admin/UpdateGearEntry";
 
@@ -29,7 +29,7 @@ function App() {
         <Routes>
           <Route element={<ClientPageLayout />}>
             <Route path="/" element={<Home />} />
-            <Route path="/gallery/:slug?" element={<Gallery />} />
+            <Route path="/project/:slug?" element={<Gallery />} />
             <Route path="/crew" element={<Crew />} />
             <Route path="/crew/:id" element={<CrewMember />} />
             <Route path="/gears" element={<Gear />} />
@@ -44,13 +44,13 @@ function App() {
 
           <Route element={<RequireAdmin />}>
             <Route element={<AdminPageLayout />}>
-              <Route path="/admin/dashboard/gallery" element={<AdminGalleryDashboard />} />
+              <Route path="/admin/dashboard/project" element={<AdminProjectDashboard />} />
               <Route path="/admin/dashboard/crew" element={<AdminCrewDashboard />} />
               <Route path="/admin/dashboard/gear" element={<AdminGearDashboard />} />
-              <Route path="/admin/create-entry/gallery" element={<CreateGalleryEntry />} />
+              <Route path="/admin/create-entry/project" element={<CreateProjectEntry />} />
               <Route path="/admin/create-entry/crew" element={<CreateCrewEntry />} />
               <Route path="/admin/create-entry/gear" element={<CreateGearEntry />} />
-              <Route path="/admin/update-entry/gallery" element={<UpdateGalleryEntry />} />
+              <Route path="/admin/update-entry/project" element={<UpdateProjectEntry />} />
               <Route path="/admin/update-entry/crew" element={<UpdateCrewEntry />} />
               <Route path="/admin/update-entry/gear" element={<UpdateGearEntry />} />
             </Route>
