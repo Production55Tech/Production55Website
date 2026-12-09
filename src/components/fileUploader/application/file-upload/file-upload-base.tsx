@@ -3,7 +3,7 @@ import { useId, useRef, useState } from "react";
 import type { FileIcon } from "@untitledui/file-icons";
 import { FileIcon as FileTypeIcon } from "@untitledui/file-icons";
 import { CheckCircle, Trash01, UploadCloud02, XCircle } from "@untitledui/icons";
-import { SquareSparkles } from "lucide-react";
+import { SquareSparkles, GripVertical } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { Button } from "@/components/fileUploader/base/buttons/button";
 import { ButtonUtility } from "@/components/fileUploader/base/buttons/button-utility";
@@ -273,6 +273,10 @@ export interface FileListItemProps {
   onSetThumbnail?: () => void;
   /** Whether this file is currently the thumbnail. */
   isThumbnail?: boolean;
+  /** The index of the file in the list. */
+  index?: number;
+  /** Callback when file is reordered. */
+  onReorder?: (fromIndex: number, toIndex: number) => void;
 }
 
 export const FileListItemProgressBar = ({
@@ -287,19 +291,63 @@ export const FileListItemProgressBar = ({
   onSetThumbnail,
   isThumbnail,
   className,
+  index = 0,
+  onReorder,
 }: FileListItemProps) => {
   const isComplete = progress === 100;
+  const [isDragging, setIsDragging] = useState(false);
+
+  const handleDragStart = (e: React.DragEvent) => {
+    if (!onReorder || index === undefined) return;
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", String(index));
+    setIsDragging(true);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+  };
+
+  const handleDragEnd = () => {
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    if (!onReorder || index === undefined) return;
+    const fromIndex = Number(e.dataTransfer.getData("text/plain"));
+    const toIndex = index;
+    if (fromIndex !== toIndex) {
+      onReorder(fromIndex, toIndex);
+    }
+    setIsDragging(false);
+  };
 
   return (
     <motion.li
       layout="position"
+      draggable={!!onReorder}
+      onDragStart={handleDragStart}
+      onDragOver={handleDragOver}
+      onDragEnd={handleDragEnd}
+      onDrop={handleDrop}
       className={cx(
         "relative flex gap-3 rounded-lg bg-primary p-4 border border-dashed border-white/40 transition-shadow duration-100 ease-linear ring-inset",
         failed && "ring-2 ring-error",
         isComplete && "border-solid",
+        isDragging && "opacity-50 shadow-xl",
         className,
       )}
     >
+      <button
+        type="button"
+        draggable={false}
+        className="flex items-center justify-center w-8 h-full text-gray-400 hover:text-prod-pink cursor-grab active:cursor-grabbing -ml-2 mr-2"
+        aria-label="Drag to reorder"
+      >
+        <GripVertical className="h-5 w-5" />
+      </button>
       <FileTypeIcon
         className="size-10 shrink-0 dark:hidden"
         type={type ?? "empty"}
@@ -396,14 +444,57 @@ export const FileListItemProgressFill = ({
   onSetThumbnail,
   isThumbnail,
   className,
+  index = 0,
+  onReorder,
 }: FileListItemProps) => {
   const isComplete = progress === 100;
+  const [isDragging, setIsDragging] = useState(false);
+
+  const handleDragStart = (e: React.DragEvent) => {
+    if (!onReorder || index === undefined) return;
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", String(index));
+    setIsDragging(true);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+  };
+
+  const handleDragEnd = () => {
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    if (!onReorder || index === undefined) return;
+    const fromIndex = Number(e.dataTransfer.getData("text/plain"));
+    const toIndex = index;
+    if (fromIndex !== toIndex) {
+      onReorder(fromIndex, toIndex);
+    }
+    setIsDragging(false);
+  };
 
   return (
     <motion.li
       layout="position"
-      className={cx("relative flex gap-3 overflow-hidden rounded-lg bg-primary p-4", className)}
+      draggable={!!onReorder}
+      onDragStart={handleDragStart}
+      onDragOver={handleDragOver}
+      onDragEnd={handleDragEnd}
+      onDrop={handleDrop}
+      className={cx("relative flex gap-3 overflow-hidden rounded-lg bg-primary p-4", isDragging && "opacity-50 shadow-xl", className)}
     >
+      <button
+        type="button"
+        draggable={false}
+        className="flex items-center justify-center w-8 h-full text-gray-400 hover:text-prod-pink cursor-grab active:cursor-grabbing -ml-2 mr-2"
+        aria-label="Drag to reorder"
+      >
+        <GripVertical className="h-5 w-5" />
+      </button>
       {/* Progress fill. */}
       <div
         style={{ transform: `translateX(-${100 - progress}%)` }}

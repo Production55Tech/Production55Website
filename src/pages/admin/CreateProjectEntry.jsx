@@ -1,20 +1,23 @@
-import { ArrowLeft, Upload, Eye, AlertCircle, CheckCircle } from "lucide-react";
+import { ArrowLeft, Upload, Eye, AlertCircle, CheckCircle, ImageIcon, Loader2 } from "lucide-react";
 import {
   FileUpload,
   FileUploadDropZone,
   FileListItemProgressBar,
   FileListItemProgressFill,
 } from "@/components/fileUploader/application/file-upload/file-upload-base";
-import { useState, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { createProject } from "@/db/api/ProjectApi";
-import { uploadMediaFiles } from "@/db/api/MediaApi";
+import { uploadMultipleToTemp, moveTempToProject, cleanupTempUploads } from "@/db/api/MediaApi";
 
 export default function CreateProjectEntry() {
   const navigate = useNavigate();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [files, setFiles] = useState([]);
+  const [thumbnailIndex, setThumbnailIndex] = useState(0);
+  const [tempUploads, setTempUploads] = useState([]);
+  const [isUploading, setIsUploading] = useState(false);
 
   const [formData, setFormData] = useState({
     title: "",
@@ -38,20 +41,101 @@ export default function CreateProjectEntry() {
       progress: 0,
       failed: false,
       file: file,
+      tempUploaded: false,
     }));
-    setFiles((prev) => [...prev, ...newFiles]);
+    setFiles((prev) => {
+      const startIndex = prev.length;
+      const updated = [...prev, ...newFiles];
+      if (prev.length === 0 && newFiles.length > 0) {
+        setThumbnailIndex(0);
+      }
+      uploadToTemp(
+        newFiles.map((f) => f.file),
+        startIndex,
+      );
+      return updated;
+    });
+  };
+
+  const uploadToTemp = async (fileList, startIndex = 0) => {
+    setIsUploading(true);
+    try {
+      const results = await uploadMultipleToTemp(fileList, (fileIndex, progress) => {
+        const globalIndex = startIndex + fileIndex;
+        setFiles((prev) =>
+          prev.map((f, i) =>
+            i === globalIndex ? { ...f, progress, tempUploaded: progress === 100 } : f,
+          ),
+        );
+      });
+      setTempUploads((prev) => [...prev, ...results]);
+    } catch (err) {
+      console.error("Temp upload error:", err);
+      setFiles((prev) => prev.map((f) => (f.tempUploaded ? f : { ...f, failed: true })));
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   const handleDelete = (fileId) => {
-    setFiles((prev) => prev.filter((f) => f.id !== fileId));
+    setFiles((prev) => {
+      const index = prev.findIndex((f) => f.id === fileId);
+      const file = prev[index];
+      const updated = prev.filter((f) => f.id !== fileId);
+      if (index === thumbnailIndex) {
+        setThumbnailIndex(updated.length > 0 ? 0 : -1);
+      } else if (index < thumbnailIndex) {
+        setThumbnailIndex(thumbnailIndex - 1);
+      }
+      if (file.tempUploaded) {
+        setTempUploads((prevTemp) => prevTemp.filter((t) => t.file !== file.file));
+      }
+      return updated;
+    });
   };
 
   const handleRetry = (fileId) => {
     setFiles((prev) =>
       prev.map((f) =>
-        f.id === fileId ? { ...f, progress: 0, failed: false } : f
-      )
+        f.id === fileId ? { ...f, progress: 0, failed: false, tempUploaded: false } : f,
+      ),
     );
+    const file = files.find((f) => f.id === fileId);
+    if (file) {
+      const fileIndex = files.findIndex((f) => f.id === fileId);
+      uploadToTemp([file.file], fileIndex);
+    }
+  };
+
+  const handleSetThumbnail = (fileId) => {
+    setFiles((prev) => {
+      const index = prev.findIndex((f) => f.id === fileId);
+      if (index !== -1) {
+        setThumbnailIndex(index);
+      }
+      return prev;
+    });
+  };
+
+  const handleReorder = (fromIndex, toIndex) => {
+    setFiles((prev) => {
+      const updated = [...prev];
+      const [removed] = updated.splice(fromIndex, 1);
+      updated.splice(toIndex, 0, removed);
+      return updated;
+    });
+    setTempUploads((prev) => {
+      const updated = [...prev];
+      const [removed] = updated.splice(fromIndex, 1);
+      updated.splice(toIndex, 0, removed);
+      return updated;
+    });
+    setThumbnailIndex((prev) => {
+      if (prev === fromIndex) return toIndex;
+      if (fromIndex < prev && toIndex >= prev) return prev - 1;
+      if (fromIndex > prev && toIndex <= prev) return prev + 1;
+      return prev;
+    });
   };
 
   const validateForm = () => {
@@ -65,6 +149,10 @@ export default function CreateProjectEntry() {
     }
     if (files.length === 0) {
       setError("At least one image is required");
+      return false;
+    }
+    if (thumbnailIndex === -1) {
+      setError("Please select a thumbnail image");
       return false;
     }
     return true;
@@ -88,70 +176,72 @@ export default function CreateProjectEntry() {
 
       const project = await createProject(projectData);
 
-      const fileObjects = files.map((f) => f.file);
-      await uploadMediaFiles(fileObjects, project.id, (fileIndex, progress) => {
-        setFiles((prev) =>
-          prev.map((f, i) =>
-            i === fileIndex ? { ...f, progress, failed: progress === 100 ? false : f.failed } : f
-          )
-        );
-      });
+      await moveTempToProject(tempUploads, project.id, thumbnailIndex);
 
       navigate("/admin/dashboard/project", { replace: true });
     } catch (err) {
       console.error("Upload error:", err);
       setError(err.message || "Failed to create project");
-      setFiles((prev) =>
-        prev.map((f) => (f.progress < 100 ? { ...f, failed: true } : f))
-      );
+      setFiles((prev) => prev.map((f) => ({ ...f, failed: true })));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleBack = () => {
+    cleanupTempUploads(tempUploads);
     navigate(-1);
   };
 
+  useEffect(() => {
+    return () => {
+      cleanupTempUploads(tempUploads);
+    };
+  }, []);
+
   return (
     <div className="w-full h-full p-5">
-      <div className="w-full h-full grid grid-rows-[5vh_1fr] p-4 bg-white/5 rounded-lg">
-        <div className="flex items-center justify-between">
-          <button
-            onClick={handleBack}
-            disabled={isSubmitting}
-            className="flex items-center gap-2 py-3 px-4 bg-white rounded-lg text-black transition-colors hover:bg-prod-pink hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <ArrowLeft size={22} />
-            <span className="text-2xl uppercase">Back</span>
-          </button>
-          <div className="flex items-center justify-end gap-4">
+      <div className="w-full h-full grid grid-rows-[9vh_1fr] p-4 bg-white/5 rounded-lg">
+        <div className="grid grid-rows-[6vh_3vh] gap-3">
+          <div className="flex items-center justify-between">
             <button
-              className="flex items-center gap-2 py-3 px-4 bg-white rounded-lg text-prod-pink transition-colors hover:bg-prod-pink/90 hover:text-white"
+              onClick={handleBack}
               disabled={isSubmitting}
+              className="flex items-center gap-2 py-3 px-4 bg-white rounded-lg text-black transition-colors hover:bg-prod-pink hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Eye size={20} />
-              <span className="text-2xl uppercase">Preview</span>
+              <ArrowLeft size={22} />
+              <span className="text-2xl uppercase">Back</span>
             </button>
-            <button
-              onClick={handleSubmit}
-              disabled={isSubmitting}
-              className="flex items-center gap-2 py-3 px-4 bg-prod-pink rounded-lg text-black transition-colors hover:bg-prod-pink/90 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <Upload size={20} />
-              <span className="text-2xl uppercase">{isSubmitting ? "Creating..." : "Create"}</span>
-            </button>
+            <div className="flex items-center justify-end gap-4">
+              <button
+                className="flex items-center gap-2 py-3 px-4 bg-white rounded-lg text-prod-pink transition-colors hover:bg-prod-pink/90 hover:text-white"
+                disabled={isSubmitting}
+              >
+                <Eye size={20} />
+                <span className="text-2xl uppercase">Preview</span>
+              </button>
+              <button
+                onClick={handleSubmit}
+                disabled={isSubmitting}
+                className="flex items-center gap-2 py-3 px-4 bg-prod-pink rounded-lg text-black transition-colors hover:bg-prod-pink/90 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <Upload size={20} />
+                <span className="text-2xl uppercase">
+                  {isSubmitting ? "Creating..." : "Create"}
+                </span>
+              </button>
+            </div>
           </div>
+
+          {error && (
+            <div className="flex items-center gap-2 px-6 py-5 bg-red-500/20 border border-red-500/50 rounded-lg text-red-300">
+              <AlertCircle size={20} className="shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
         </div>
 
-        {error && (
-          <div className="flex items-center gap-2 px-6 py-3 bg-red-500/20 border border-red-500/50 rounded-lg text-red-300">
-            <AlertCircle size={20} className="shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        <div className="grid grid-cols-[60%_40%] pt-12 gap-6">
+        <div className="grid grid-cols-[60%_40%] pt-10">
           <div className="flex flex-col gap-4 px-6 pr-10">
             <div className="uppercase text-4xl text-prod-pink">Entry Details</div>
             <div className="grid grid-cols-6 gap-5">
@@ -203,6 +293,15 @@ export default function CreateProjectEntry() {
                   className="border-2 w-full border-white/40 rounded-lg h-[3.5vh] font-prodFont p-2 bg-white/5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-prod-pink focus:border-transparent transition-colors duration-100 disabled:opacity-50"
                 />
               </div>
+              <div className="flex flex-col gap-1 col-span-2">
+                <label className="text-sm font-medium text-gray-300">Placeholder</label>
+                <input
+                  type="text"
+                  name="client"
+                  placeholder="wala rani gamit."
+                  className="border-2 w-full border-white/40 rounded-lg h-[3.5vh] font-prodFont p-2 bg-white/5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-prod-pink focus:border-transparent transition-colors duration-100 disabled:opacity-50"
+                />
+              </div>
               <div className="flex flex-col gap-1 col-span-6">
                 <label className="text-sm font-medium text-gray-300">Brief Description</label>
                 <textarea
@@ -230,7 +329,7 @@ export default function CreateProjectEntry() {
             </div>
           </div>
 
-          <div className="flex flex-col p-2 h-full">
+          <div className="flex flex-col h-full pr-6">
             <div className="h-full rounded-lg flex flex-col overflow-hidden">
               <FileUpload.Root className="flex flex-col h-full">
                 <div className="sticky top-0 z-10 bg-white/5">
@@ -242,15 +341,19 @@ export default function CreateProjectEntry() {
                 </div>
                 <div className="flex-1 overflow-y-auto pr-1">
                   <FileUpload.List className="h-0">
-                    {files.map((f) => (
+                    {files.map((f, index) => (
                       <FileUpload.ListItemProgressBar
                         key={f.id}
                         name={f.name}
                         size={f.size}
                         progress={f.progress}
                         failed={f.failed}
+                        isThumbnail={index === thumbnailIndex}
                         onDelete={() => handleDelete(f.id)}
                         onRetry={() => handleRetry(f.id)}
+                        onSetThumbnail={() => handleSetThumbnail(f.id)}
+                        index={index}
+                        onReorder={handleReorder}
                       />
                     ))}
                   </FileUpload.List>

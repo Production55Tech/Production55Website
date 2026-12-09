@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useState, useRef } from "react";
 import AdminGearTable from "../../components/tables/AdminGearTable";
 import AddNewEntryButton from "../../components/buttons/AddNewEntryButton";
+import { deleteGear } from "../../db/api/GearApi";
 
 export default function AdminGearDashboard() {
   const navigate = useNavigate();
@@ -76,7 +77,7 @@ export default function AdminGearDashboard() {
         </div>
 
         {/* table thingy */}
-        <AdminGearTable searchQuery={searchQuery} onSearchChange={setSearchQuery} />
+        <AdminGearTable searchQuery={searchQuery} onSearchChange={setSearchQuery} onDelete={deleteGear} />
         <AddNewEntryButton />
       </div>
     </div>

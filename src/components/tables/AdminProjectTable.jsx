@@ -1,5 +1,5 @@
 import { Trash2, Pencil } from "lucide-react";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { getProjects } from "../../db/api/ProjectApi";
 
@@ -111,9 +111,28 @@ export default function AdminProjectTable({
     }
   };
 
+  const refreshData = useCallback(async () => {
+    if (initialData) return;
+    try {
+      const result = await getProjects();
+      setData(result);
+    } catch (error) {
+      console.error("Failed to refresh projects:", error);
+    }
+  }, [initialData]);
+
   const handleDelete = async (row) => {
+    if (!window.confirm("Are you sure you want to delete this project?")) {
+      return;
+    }
     if (onDelete) {
-      await onDelete(row);
+      try {
+        await onDelete(row);
+        await refreshData();
+      } catch (error) {
+        console.error("Delete failed:", error);
+        alert(error.message || "Failed to delete project");
+      }
     }
   };
 

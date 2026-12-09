@@ -1,5 +1,5 @@
 import { Trash2, Pencil } from "lucide-react";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { getCrew } from "../../db/api/CrewApi";
 
@@ -9,12 +9,12 @@ import { getCrew } from "../../db/api/CrewApi";
 
 const CREW_COLUMNS = [
   { key: "id", label: "ID", width: 80, min: 60 },
-  { key: "created_at", label: "Date Added", width: 180, min: 140 },
-  { key: "created_by", label: "Created By", width: 180, min: 140 },
+  { key: "crew_name", label: "Name", width: 150, min: 130 },
+  { key: "created_at", label: "Date Added", width: 100, min: 90 },
   { key: "actions", label: "Actions", width: 110, min: 110 },
 ];
 
-const SEARCH_KEYS = ["id", "created_by"];
+const SEARCH_KEYS = ["id", "crew_name"];
 
 export default function AdminCrewTable({
   initialData = undefined,
@@ -108,9 +108,28 @@ export default function AdminCrewTable({
     }
   };
 
+  const refreshData = useCallback(async () => {
+    if (initialData) return;
+    try {
+      const result = await getCrew();
+      setData(result);
+    } catch (error) {
+      console.error("Failed to refresh crew:", error);
+    }
+  }, [initialData]);
+
   const handleDelete = async (row) => {
+    if (!window.confirm("Are you sure you want to delete this crew member?")) {
+      return;
+    }
     if (onDelete) {
-      await onDelete(row);
+      try {
+        await onDelete(row);
+        await refreshData();
+      } catch (error) {
+        console.error("Delete failed:", error);
+        alert(error.message || "Failed to delete crew member");
+      }
     }
   };
 

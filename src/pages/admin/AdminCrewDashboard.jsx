@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useState, useRef } from "react";
 import AdminCrewTable from "../../components/tables/AdminCrewTable";
 import AddNewEntryButton from "../../components/buttons/AddNewEntryButton";
+import { deleteCrew } from "../../db/api/CrewApi";
 
 export default function AdminCrewDashboard() {
   const navigate = useNavigate();
@@ -76,7 +77,7 @@ export default function AdminCrewDashboard() {
         </div>
 
         {/* table thingy */}
-        <AdminCrewTable searchQuery={searchQuery} onSearchChange={setSearchQuery} />
+        <AdminCrewTable searchQuery={searchQuery} onSearchChange={setSearchQuery} onDelete={deleteCrew} />
         <AddNewEntryButton />
       </div>
     </div>

@@ -1,5 +1,5 @@
 import { Trash2, Pencil } from "lucide-react";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { getGear } from "../../db/api/GearApi";
 
@@ -119,9 +119,28 @@ export default function AdminGearTable({
     }
   };
 
+  const refreshData = useCallback(async () => {
+    if (initialData) return;
+    try {
+      const result = await getGear();
+      setData(result);
+    } catch (error) {
+      console.error("Failed to refresh gear:", error);
+    }
+  }, [initialData]);
+
   const handleDelete = async (row) => {
+    if (!window.confirm("Are you sure you want to delete this equipment?")) {
+      return;
+    }
     if (onDelete) {
-      await onDelete(row);
+      try {
+        await onDelete(row);
+        await refreshData();
+      } catch (error) {
+        console.error("Delete failed:", error);
+        alert(error.message || "Failed to delete equipment");
+      }
     }
   };
 

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useState, useRef } from "react";
 import AdminProjectTable from "../../components/tables/AdminProjectTable";
 import AddNewEntryButton from "../../components/buttons/AddNewEntryButton";
+import { deleteProject } from "../../db/api/ProjectApi";
 
 export default function AdminProjectDashboard() {
   const navigate = useNavigate();
@@ -76,7 +77,11 @@ export default function AdminProjectDashboard() {
         </div>
 
         {/* table thingy */}
-        <AdminProjectTable searchQuery={searchQuery} onSearchChange={setSearchQuery} />
+        <AdminProjectTable
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          onDelete={deleteProject}
+        />
         <AddNewEntryButton />
       </div>
     </div>
