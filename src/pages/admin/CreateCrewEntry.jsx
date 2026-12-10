@@ -29,8 +29,40 @@ export default function CreateCrewEntry() {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
+  const processedDropRef = useRef(new Set());
+
+  const getFileSignature = (file) => {
+    return `${file.name}-${file.size}-${file.lastModified}`;
+  };
+
   const handleDrop = (fileList) => {
-    const newFiles = Array.from(fileList).map((file, i) => ({
+    const filesArray = Array.from(fileList);
+
+    const signatures = filesArray.map(getFileSignature);
+    const batchKey = signatures.sort().join("|");
+    const now = Date.now();
+
+    const existingKeys = Array.from(processedDropRef.current).filter(
+      (key) => key.startsWith(`${batchKey}:`) && now - parseInt(key.split(":")[1]) < 1000,
+    );
+
+    if (existingKeys.length > 0) {
+      return;
+    }
+
+    processedDropRef.current.add(`${batchKey}:${now}`);
+
+    if (processedDropRef.current.size > 50) {
+      const cutoff = now - 10000;
+      for (const key of processedDropRef.current) {
+        const timestamp = parseInt(key.split(":")[1]);
+        if (timestamp < cutoff) {
+          processedDropRef.current.delete(key);
+        }
+      }
+    }
+
+    const newFiles = filesArray.map((file, i) => ({
       id: Date.now() + i,
       name: file.name,
       size: file.size,
@@ -39,18 +71,21 @@ export default function CreateCrewEntry() {
       file: file,
       tempUploaded: false,
     }));
+
     setFiles((prev) => {
       const startIndex = prev.length;
       const updated = [...prev, ...newFiles];
       if (prev.length === 0 && newFiles.length > 0) {
         setThumbnailIndex(0);
       }
-      uploadToTemp(
-        newFiles.map((f) => f.file),
-        startIndex,
-      );
       return updated;
     });
+
+    const startIndex = files.length;
+    uploadToTemp(
+      newFiles.map((f) => f.file),
+      startIndex,
+    );
   };
 
   const uploadToTemp = async (fileList, startIndex = 0) => {
@@ -165,6 +200,8 @@ export default function CreateCrewEntry() {
 
       await moveTempToCrew(tempUploads, crew.id, thumbnailIndex);
 
+      await cleanupTempUploads(tempUploads);
+
       navigate("/admin/dashboard/crew", { replace: true });
     } catch (err) {
       console.error("Upload error:", err);
@@ -175,9 +212,9 @@ export default function CreateCrewEntry() {
     }
   };
 
-  const handleBack = () => {
-    cleanupTempUploads(tempUploads);
-    navigate(-1);
+  const handleBack = async () => {
+    await cleanupTempUploads(tempUploads);
+    navigate("/admin/dashboard/crew");
   };
 
   useEffect(() => {
@@ -272,6 +309,7 @@ export default function CreateCrewEntry() {
                         onSetThumbnail={() => handleSetThumbnail(f.id)}
                         index={index}
                         onReorder={handleReorder}
+                        file={f.file}
                       />
                     ))}
                   </FileUpload.List>

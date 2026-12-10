@@ -7,9 +7,10 @@ import {
 } from "@/components/fileUploader/application/file-upload/file-upload-base";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { createCrew } from "../../db/api/CrewApi";
+import { createGear } from "../../db/api/gearApi";
 import { uploadMultipleToTemp, moveTempToGear, cleanupTempUploads } from "@/db/api/MediaApi";
 import { Constants } from "../../db/helpers/database.types";
+import DropDown from "../../components/dropDown/DropDownButton";
 
 export default function CreateGearEntry() {
   const navigate = useNavigate();
@@ -35,8 +36,40 @@ export default function CreateGearEntry() {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
+  const processedDropRef = useRef(new Set());
+
+  const getFileSignature = (file) => {
+    return `${file.name}-${file.size}-${file.lastModified}`;
+  };
+
   const handleDrop = (fileList) => {
-    const newFiles = Array.from(fileList).map((file, i) => ({
+    const filesArray = Array.from(fileList);
+
+    const signatures = filesArray.map(getFileSignature);
+    const batchKey = signatures.sort().join("|");
+    const now = Date.now();
+
+    const existingKeys = Array.from(processedDropRef.current).filter(
+      (key) => key.startsWith(`${batchKey}:`) && now - parseInt(key.split(":")[1]) < 1000,
+    );
+
+    if (existingKeys.length > 0) {
+      return;
+    }
+
+    processedDropRef.current.add(`${batchKey}:${now}`);
+
+    if (processedDropRef.current.size > 50) {
+      const cutoff = now - 10000;
+      for (const key of processedDropRef.current) {
+        const timestamp = parseInt(key.split(":")[1]);
+        if (timestamp < cutoff) {
+          processedDropRef.current.delete(key);
+        }
+      }
+    }
+
+    const newFiles = filesArray.map((file, i) => ({
       id: Date.now() + i,
       name: file.name,
       size: file.size,
@@ -45,18 +78,21 @@ export default function CreateGearEntry() {
       file: file,
       tempUploaded: false,
     }));
+
     setFiles((prev) => {
       const startIndex = prev.length;
       const updated = [...prev, ...newFiles];
       if (prev.length === 0 && newFiles.length > 0) {
         setThumbnailIndex(0);
       }
-      uploadToTemp(
-        newFiles.map((f) => f.file),
-        startIndex,
-      );
       return updated;
     });
+
+    const startIndex = files.length;
+    uploadToTemp(
+      newFiles.map((f) => f.file),
+      startIndex,
+    );
   };
 
   const uploadToTemp = async (fileList, startIndex = 0) => {
@@ -149,12 +185,12 @@ export default function CreateGearEntry() {
       setError("Category is required!");
       return false;
     }
-    if (!formData.price.trim()) {
-      setError("Price is required!");
+    if (!formData.price.trim() || isNaN(parseFloat(formData.price))) {
+      setError("Price must be a valid number");
       return false;
     }
-    if (!formData.quantity.trim()) {
-      setError("Quantity is required!");
+    if (!formData.quantity.trim() || isNaN(parseInt(formData.quantity, 10))) {
+      setError("Quantity must be a valid number");
       return false;
     }
     if (files.length === 0) {
@@ -175,27 +211,33 @@ export default function CreateGearEntry() {
     setError("");
 
     try {
-      const crewData = {
-        crew_name: formData.crew_name.trim(),
+      const gearData = {
+        equipment_name: formData.equipment_name.trim(),
+        category: formData.category.trim(),
+        price: parseFloat(formData.price),
+        quantity: parseInt(formData.quantity, 10),
+        description: formData.description.trim() || null,
       };
 
-      const crew = await createCrew(crewData);
+      const gear = await createGear(gearData);
 
-      await moveTempToCrew(tempUploads, crew.id, thumbnailIndex);
+      await moveTempToGear(tempUploads, gear.id, thumbnailIndex);
 
-      navigate("/admin/dashboard/crew", { replace: true });
+      await cleanupTempUploads(tempUploads);
+
+      navigate("/admin/dashboard/gear", { replace: true });
     } catch (err) {
       console.error("Upload error:", err);
-      setError(err.message || "Failed to add crew member");
+      setError(err.message || "Failed to add equipment");
       setFiles((prev) => prev.map((f) => ({ ...f, failed: true })));
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleBack = () => {
-    cleanupTempUploads(tempUploads);
-    navigate(-1);
+  const handleBack = async () => {
+    await cleanupTempUploads(tempUploads);
+    navigate("/admin/dashboard/gear");
   };
 
   useEffect(() => {
@@ -254,7 +296,7 @@ export default function CreateGearEntry() {
                 <label className="text-sm font-medium text-gray-300">Equipment Name *</label>
                 <input
                   type="text"
-                  name="crewName"
+                  name="equipment_name"
                   placeholder="Juan dela Cruz"
                   value={formData.equipment_name}
                   onChange={handleInputChange}
@@ -264,45 +306,56 @@ export default function CreateGearEntry() {
               </div>
               <div className="flex flex-col gap-1 col-span-3">
                 <label className="text-sm font-medium text-gray-300">Category *</label>
-                <select
+                <DropDown
                   name="category"
+                  options={categories}
+                  placeholderText="Select Category"
                   value={formData.category}
-                  onChange={handleInputChange}
                   disabled={isSubmitting}
-                  className="border-2 w-full border-white/40 rounded-lg h-[3.5vh] font-prodFont p-2 bg-white/5 text-white focus:outline-none focus:ring-2 focus:ring-prod-pink focus:border-transparent transition-colors duration-100 disabled:opacity-50"
-                >
-                  <option value="" selected disabled hidden className="text-gray-500 font-prodFont">
-                    Select Category
-                  </option>
-                  {categories.map((cat) => (
-                    <option key={cat} value={cat} className="text-white bg-black font-prodFont">
-                      {cat.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())}
-                    </option>
-                  ))}
-                </select>
+                  onChange={handleInputChange}
+                />
+                {/* <select */}
+                {/*   name="category" */}
+                {/*   value={formData.category} */}
+                {/*   onChange={handleInputChange} */}
+                {/*   disabled={isSubmitting} */}
+                {/*   className="border-2 w-full border-white/40 rounded-lg h-[3.5vh] font-prodFont p-2 bg-white/5 text-white focus:outline-none focus:ring-2 focus:ring-prod-pink focus:border-transparent transition-colors duration-100 disabled:opacity-50" */}
+                {/* > */}
+                {/*   <option value="" selected disabled hidden className="text-gray-500 font-prodFont"> */}
+                {/*     Select Category */}
+                {/*   </option> */}
+                {/*   {categories.map((cat) => ( */}
+                {/*     <option key={cat} value={cat} className="text-white bg-black font-prodFont"> */}
+                {/*       {cat.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())} */}
+                {/*     </option> */}
+                {/*   ))} */}
+                {/* </select> */}
               </div>
               <div className="flex flex-col gap-1 col-span-3">
                 <label className="text-sm font-medium text-gray-300">Quantity *</label>
                 <input
-                  type="text"
+                  type="number"
                   name="quantity"
-                  placeholder="Juan dela Cruz"
+                  placeholder="2"
                   value={formData.quantity}
                   onChange={handleInputChange}
                   disabled={isSubmitting}
-                  className="border-2 w-full border-white/40 rounded-lg h-[3.5vh] font-prodFont p-2 bg-white/5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-prod-pink focus:border-transparent transition-colors duration-100 disabled:opacity-50"
+                  className="[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none 
+                  border-2 w-full border-white/40 rounded-lg h-[3.5vh] font-prodFont p-2 bg-white/5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-prod-pink focus:border-transparent transition-colors duration-100 disabled:opacity-50"
                 />
               </div>
               <div className="flex flex-col gap-1 col-span-3">
-                <label className="text-sm font-medium text-gray-300">Price *</label>
+                <label className="text-sm font-medium text-gray-300">Price (PHP)*</label>
                 <input
-                  type="text"
+                  type="number"
                   name="price"
-                  placeholder="Juan dela Cruz"
+                  placeholder="1.00"
+                  step={0.01}
                   value={formData.price}
                   onChange={handleInputChange}
                   disabled={isSubmitting}
-                  className="border-2 w-full border-white/40 rounded-lg h-[3.5vh] font-prodFont p-2 bg-white/5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-prod-pink focus:border-transparent transition-colors duration-100 disabled:opacity-50"
+                  className="[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none 
+                  border-2 w-full border-white/40 rounded-lg h-[3.5vh] font-prodFont p-2 bg-white/5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-prod-pink focus:border-transparent transition-colors duration-100 disabled:opacity-50"
                 />
               </div>
               <div className="flex flex-col gap-1 col-span-6">
@@ -345,6 +398,7 @@ export default function CreateGearEntry() {
                         onSetThumbnail={() => handleSetThumbnail(f.id)}
                         index={index}
                         onReorder={handleReorder}
+                        file={f.file}
                       />
                     ))}
                   </FileUpload.List>

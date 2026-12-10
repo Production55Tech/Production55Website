@@ -115,7 +115,7 @@ export default function AdminGearTable({
     if (onEdit) {
       onEdit(row);
     } else {
-      navigate(`/admin/update-entry?id=${row.id}&type=gear`, { replace: true });
+      navigate(`/admin/update-entry/gear/${row.id}`, { replace: true });
     }
   };
 

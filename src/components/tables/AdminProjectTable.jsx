@@ -105,7 +105,7 @@ export default function AdminProjectTable({
     if (onEdit) {
       onEdit(row);
     } else {
-      navigate(`/admin/update-entry?id=${row.id}&type=project`, {
+      navigate(`/admin/update-entry/project/${row.id}`, {
         replace: true,
       });
     }

@@ -104,7 +104,7 @@ export default function AdminCrewTable({
     if (onEdit) {
       onEdit(row);
     } else {
-      navigate(`/admin/update-entry?id=${row.id}&type=crew`, { replace: true });
+      navigate(`/admin/update-entry/crew/${row.id}`, { replace: true });
     }
   };
 

@@ -1,9 +1,9 @@
 import type { ComponentProps, ComponentPropsWithRef } from "react";
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, useEffect } from "react";
 import type { FileIcon } from "@untitledui/file-icons";
 import { FileIcon as FileTypeIcon } from "@untitledui/file-icons";
 import { CheckCircle, Trash01, UploadCloud02, XCircle } from "@untitledui/icons";
-import { SquareSparkles, GripVertical } from "lucide-react";
+import { SquareSparkles, GripVertical, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { Button } from "@/components/fileUploader/base/buttons/button";
 import { ButtonUtility } from "@/components/fileUploader/base/buttons/button-utility";
@@ -123,7 +123,45 @@ export const FileUploadDropZone = ({
     setIsDraggingOver(false);
   };
 
+  // Prevent double processing when both drop and click/change fire
+  // Track recently processed file signatures to deduplicate
+  const processedFilesRef = useRef<Set<string>>(new Set());
+  const isProcessingRef = useRef(false);
+
+  const getFileSignature = (file: File): string => {
+    return `${file.name}-${file.size}-${file.lastModified}`;
+  };
+
   const processFiles = (files: File[]): void => {
+    if (isProcessingRef.current) return;
+
+    // Create signatures for all files in this batch
+    const signatures = files.map(getFileSignature);
+    const batchKey = signatures.sort().join("|");
+
+    // Check if this exact batch was processed recently (within 500ms)
+    const now = Date.now();
+    const recentBatches = Array.from(processedFilesRef.current).filter(
+      (key) => key.startsWith(`${batchKey}:`) && now - parseInt(key.split(":")[1]) < 500
+    );
+    if (recentBatches.length > 0) {
+      return;
+    }
+
+    isProcessingRef.current = true;
+    processedFilesRef.current.add(`${batchKey}:${now}`);
+
+    // Clean up old entries periodically
+    if (processedFilesRef.current.size > 50) {
+      const cutoff = now - 5000;
+      for (const key of processedFilesRef.current) {
+        const timestamp = parseInt(key.split(":")[1]);
+        if (timestamp < cutoff) {
+          processedFilesRef.current.delete(key);
+        }
+      }
+    }
+
     // Reset the invalid state when processing files.
     setIsInvalid(false);
 
@@ -178,6 +216,11 @@ export const FileUploadDropZone = ({
     if (inputRef.current) {
       inputRef.current.value = "";
     }
+
+    // Allow next processing after a brief moment
+    setTimeout(() => {
+      isProcessingRef.current = false;
+    }, 0);
   };
 
   const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
@@ -191,62 +234,80 @@ export const FileUploadDropZone = ({
     processFiles(Array.from(event.target.files || []));
   };
 
+  // Prevent browser from dispatching drag events to the hidden input
+  const handleInputDragOver = (e: React.DragEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  const handleInputDrop = (e: React.DragEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
   return (
-    <div
-      data-dropzone
-      onDragOver={handleDragIn}
-      onDragEnter={handleDragIn}
-      onDragLeave={handleDragOut}
-      onDragEnd={handleDragOut}
-      onDrop={handleDrop}
-      onClick={() => inputRef.current?.click()}
-      className={cx(
-        "relative flex flex-col items-center gap-4 rounded-lg bg-primary px-4 py-6 text-tertiary border-dashed border-2 border-white/30 transition hover:border-prod-pink duration-100 ease-linear cursor-pointer font-prodFont-bold group",
-        isDraggingOver && "border-prod-pink",
-        isDisabled && "cursor-not-allowed bg-secondary",
-        className,
-      )}
-    >
-      <FeaturedIcon
-        icon={UploadCloud02}
-        theme="modern"
-        size="lg"
-        className={cx(
-          isDisabled && "opacity-50",
-          "group-hover:text-prod-pink",
-          "transition-colors duration-100 ease-linear",
-        )}
+    <>
+      {/* Hidden file input - positioned off-screen so it can't receive drop events */}
+      <input
+        ref={inputRef}
+        id={id}
+        type="file"
+        className="sr-only"
+        disabled={isDisabled}
+        accept={accept}
+        multiple={allowsMultiple}
+        onChange={handleInputFileChange}
+        onDragOver={handleInputDragOver}
+        onDrop={handleInputDrop}
+        style={{ position: 'absolute', left: '-9999px', opacity: 0, pointerEvents: 'none' }}
       />
 
-      <div className="flex flex-col gap-1 text-center text-lg">
-        <div className="flex justify-center gap-1 text-center">
-          <input
-            ref={inputRef}
-            id={id}
-            type="file"
-            className="peer sr-only"
-            disabled={isDisabled}
-            accept={accept}
-            multiple={allowsMultiple}
-            onChange={handleInputFileChange}
-          />
-          <label htmlFor={id} className="flex cursor-pointer">
-            <div color="link-color">
-              <span className="text-prod-pink">Click or drag and drop</span> to upload and attach
-              files
-            </div>
-          </label>
-        </div>
-        <p
+      {/* Drop zone - separate from input */}
+      <div
+        data-dropzone
+        onDragOver={handleDragIn}
+        onDragEnter={handleDragIn}
+        onDragLeave={handleDragOut}
+        onDragEnd={handleDragOut}
+        onDrop={handleDrop}
+        onClick={() => inputRef.current?.click()}
+        className={cx(
+          "relative flex flex-col items-center gap-4 rounded-lg bg-primary px-4 py-6 text-tertiary border-dashed border-2 border-white/30 transition hover:border-prod-pink duration-100 ease-linear cursor-pointer font-prodFont-bold group",
+          isDraggingOver && "border-prod-pink",
+          isDisabled && "cursor-not-allowed bg-secondary",
+          className,
+        )}
+      >
+        <FeaturedIcon
+          icon={UploadCloud02}
+          theme="modern"
+          size="lg"
           className={cx(
-            "text-xs transition duration-100 ease-linear font-prodFont",
-            isInvalid && "text-error-primary",
+            isDisabled && "opacity-50",
+            "group-hover:text-prod-pink",
+            "transition-colors duration-100 ease-linear",
           )}
-        >
-          {hint || "PNG, JPG, GIF, MP4 (dipako sure unsay pwede nga formats)"}
-        </p>
+        />
+
+        <div className="flex flex-col gap-1 text-center text-lg">
+          <div className="flex justify-center gap-1 text-center">
+            <label htmlFor={id} className="flex cursor-pointer">
+              <div color="link-color">
+                <span className="text-prod-pink">Click or drag and drop</span> to upload and attach
+                files
+              </div>
+            </label>
+          </div>
+          <p
+            className={cx(
+              "text-xs transition duration-100 ease-linear font-prodFont",
+              isInvalid && "text-error-primary",
+            )}
+          >
+            {hint || "PNG, JPG, GIF, MP4 (dipako sure unsay pwede nga formats)"}
+          </p>
+        </div>
       </div>
-    </div>
+    </>
   );
 };
 
@@ -277,6 +338,10 @@ export interface FileListItemProps {
   index?: number;
   /** Callback when file is reordered. */
   onReorder?: (fromIndex: number, toIndex: number) => void;
+  /** Preview image URL (for image files) */
+  previewUrl?: string;
+  /** The actual File object (for creating object URL) */
+  file?: File;
 }
 
 export const FileListItemProgressBar = ({
@@ -293,9 +358,25 @@ export const FileListItemProgressBar = ({
   className,
   index = 0,
   onReorder,
+  previewUrl,
+  file,
 }: FileListItemProps) => {
   const isComplete = progress === 100;
   const [isDragging, setIsDragging] = useState(false);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [objectUrl, setObjectUrl] = useState<string | null>(null);
+
+  // Create object URL from file for preview
+  useEffect(() => {
+    if (file && !previewUrl) {
+      const url = URL.createObjectURL(file);
+      setObjectUrl(url);
+      return () => URL.revokeObjectURL(url);
+    }
+  }, [file, previewUrl]);
+
+  const previewSrc = previewUrl || objectUrl;
+  const isImage = file?.type.startsWith("image/") || name.match(/\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i);
 
   const handleDragStart = (e: React.DragEvent) => {
     if (!onReorder || index === undefined) return;
@@ -324,111 +405,176 @@ export const FileListItemProgressBar = ({
     setIsDragging(false);
   };
 
+  const handlePreviewClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (isImage && previewSrc) {
+      setIsPreviewOpen(true);
+    }
+  };
+
+  const handlePreviewClose = () => {
+    setIsPreviewOpen(false);
+  };
+
   return (
-    <motion.li
-      layout="position"
-      draggable={!!onReorder}
-      onDragStart={handleDragStart}
-      onDragOver={handleDragOver}
-      onDragEnd={handleDragEnd}
-      onDrop={handleDrop}
-      className={cx(
-        "relative flex gap-3 rounded-lg bg-primary p-4 border border-dashed border-white/40 transition-shadow duration-100 ease-linear ring-inset",
-        failed && "ring-2 ring-error",
-        isComplete && "border-solid",
-        isDragging && "opacity-50 shadow-xl",
-        className,
-      )}
-    >
-      <button
-        type="button"
-        draggable={false}
-        className="flex items-center justify-center w-8 h-full text-gray-400 hover:text-prod-pink cursor-grab active:cursor-grabbing -ml-2 mr-2"
-        aria-label="Drag to reorder"
+    <>
+      <motion.li
+        layout="position"
+        draggable={!!onReorder}
+        onDragStart={handleDragStart}
+        onDragOver={handleDragOver}
+        onDragEnd={handleDragEnd}
+        onDrop={handleDrop}
+        className={cx(
+          "relative flex gap-3 rounded-lg bg-primary p-4 border border-dashed border-white/40 transition-shadow duration-100 ease-linear ring-inset",
+          failed && "ring-2 ring-error",
+          isComplete && "border-solid",
+          isDragging && "opacity-50 shadow-xl",
+          className,
+        )}
       >
-        <GripVertical className="h-5 w-5" />
-      </button>
-      <FileTypeIcon
-        className="size-10 shrink-0 dark:hidden"
-        type={type ?? "empty"}
-        theme="light"
-        variant={fileIconVariant ?? "default"}
-      />
-      <FileTypeIcon
-        className="size-10 shrink-0 not-dark:hidden"
-        type={type ?? "empty"}
-        theme="dark"
-        variant={fileIconVariant ?? "default"}
-      />
-      <div className="flex min-w-0 flex-1 flex-col items-start">
-        <div className="flex w-full max-w-full min-w-0 flex-1">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-secondary">{name}</p>
+        <button
+          type="button"
+          draggable={false}
+          className="flex items-center justify-center w-8 h-full text-gray-400 hover:text-prod-pink cursor-grab active:cursor-grabbing -ml-2 mr-2"
+          aria-label="Drag to reorder"
+        >
+          <GripVertical className="h-5 w-5" />
+        </button>
+        {isImage && previewSrc ? (
+          <button
+            type="button"
+            onClick={handlePreviewClick}
+            className="relative size-10 shrink-0 rounded-lg overflow-hidden bg-white/5 border border-white/10 transition-transform hover:scale-105 cursor-zoom-in"
+            aria-label="Preview image"
+          >
+            <img
+              src={previewSrc}
+              alt={name}
+              className="w-full h-full object-cover"
+            />
+          </button>
+        ) : (
+          <>
+            <FileTypeIcon
+              className="size-10 shrink-0 dark:hidden"
+              type={type ?? "empty"}
+              theme="light"
+              variant={fileIconVariant ?? "default"}
+            />
+            <FileTypeIcon
+              className="size-10 shrink-0 not-dark:hidden"
+              type={type ?? "empty"}
+              theme="dark"
+              variant={fileIconVariant ?? "default"}
+            />
+          </>
+        )}
+        <div className="flex min-w-0 flex-1 flex-col items-start">
+          <div className="flex w-full max-w-full min-w-0 flex-1">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-secondary">{name}</p>
 
-            <div className="mt-0.5 flex items-center gap-2">
-              <p className="truncate text-sm whitespace-nowrap text-tertiary">
-                {getReadableFileSize(size)}
-              </p>
+              <div className="mt-0.5 flex items-center gap-2">
+                <p className="truncate text-sm whitespace-nowrap text-tertiary">
+                  {getReadableFileSize(size)}
+                </p>
 
-              <hr className="h-3 w-px rounded-t-full rounded-b-full border-none bg-border-primary" />
+                <hr className="h-3 w-px rounded-t-full rounded-b-full border-none bg-border-primary" />
 
-              <div className="flex items-center gap-1">
-                {isComplete && (
-                  <CheckCircle className="size-4 stroke-[2.5px] text-fg-success-primary" />
-                )}
-                {isComplete && <p className="text-sm font-medium text-success-primary">Complete</p>}
+                <div className="flex items-center gap-1">
+                  {isComplete && (
+                    <CheckCircle className="size-4 stroke-[2.5px] text-fg-success-primary" />
+                  )}
+                  {isComplete && <p className="text-sm font-medium text-success-primary">Complete</p>}
 
-                {!isComplete && !failed && (
-                  <UploadCloud02 className="size-4 stroke-[2.5px] text-fg-quaternary" />
-                )}
-                {!isComplete && !failed && (
-                  <p className="text-sm font-medium text-quaternary">Uploading...</p>
-                )}
+                  {!isComplete && !failed && (
+                    <UploadCloud02 className="size-4 stroke-[2.5px] text-fg-quaternary" />
+                  )}
+                  {!isComplete && !failed && (
+                    <p className="text-sm font-medium text-quaternary">Uploading...</p>
+                  )}
 
-                {failed && <XCircle className="size-4 text-fg-error-primary" />}
-                {failed && <p className="text-sm font-medium text-error-primary">Failed</p>}
+                  {failed && <XCircle className="size-4 text-fg-error-primary" />}
+                  {failed && <p className="text-sm font-medium text-error-primary">Failed</p>}
+                </div>
               </div>
+            </div>
+
+            <div className="flex items-center gap-2 -mt-2 -mr-2 self-start">
+              <button
+                type="button"
+                onClick={onSetThumbnail}
+                disabled={isThumbnail}
+                className={`flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-medium transition-colors duration-100 ${
+                  isThumbnail
+                    ? "bg-prod-pink/20 text-prod-pink border border-prod-pink/30 cursor-default"
+                    : "bg-white/5 text-white/70 border border-white/10 hover:bg-prod-pink/10 hover:text-prod-pink hover:border-prod-pink/20"
+                }`}
+              >
+                <SquareSparkles className="size-4" />
+                <span>Set as thumbnail</span>
+              </button>
+              <ButtonUtility
+                color="tertiary"
+                tooltip="Delete"
+                icon={Trash01}
+                size="sm"
+                className="transition-colors hover:text-prod-pink"
+                onClick={onDelete}
+              />
             </div>
           </div>
 
-          <div className="flex items-center gap-2 -mt-2 -mr-2 self-start">
-            <button
-              type="button"
-              onClick={onSetThumbnail}
-              disabled={isThumbnail}
-              className={`flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-medium transition-colors duration-100 ${
-                isThumbnail
-                  ? "bg-prod-pink/20 text-prod-pink border border-prod-pink/30 cursor-default"
-                  : "bg-white/5 text-white/70 border border-white/10 hover:bg-prod-pink/10 hover:text-prod-pink hover:border-prod-pink/20"
-              }`}
-            >
-              <SquareSparkles className="size-4" />
-              <span>Set as thumbnail</span>
-            </button>
-            <ButtonUtility
-              color="tertiary"
-              tooltip="Delete"
-              icon={Trash01}
-              size="sm"
-              className="transition-colors hover:text-prod-pink"
-              onClick={onDelete}
-            />
-          </div>
+          {!failed && (
+            <div className="mt-1 w-full">
+              <ProgressBar labelPosition="right" max={100} min={0} value={progress} />
+            </div>
+          )}
+
+          {failed && (
+            <Button color="link-destructive" size="sm" onClick={onRetry} className="mt-1.5">
+              Try again
+            </Button>
+          )}
         </div>
+      </motion.li>
 
-        {!failed && (
-          <div className="mt-1 w-full">
-            <ProgressBar labelPosition="right" max={100} min={0} value={progress} />
-          </div>
-        )}
-
-        {failed && (
-          <Button color="link-destructive" size="sm" onClick={onRetry} className="mt-1.5">
-            Try again
-          </Button>
-        )}
-      </div>
-    </motion.li>
+      {/* Full-screen preview modal */}
+      {isPreviewOpen && previewSrc && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={handlePreviewClose}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Image preview"
+        >
+          <motion.div
+            initial={{ scale: 0.95, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.95, opacity: 0 }}
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-w-full max-h-full p-4"
+          >
+            <img
+              src={previewSrc}
+              alt={name}
+              className="max-w-[90vw] max-h-[90vh] object-contain rounded-lg shadow-2xl"
+            />
+            <button
+              onClick={handlePreviewClose}
+              className="fixed top-4 right-4 z-60 text-white/70 hover:text-white transition-colors p-2 bg-black/50 rounded-full"
+              aria-label="Close preview"
+            >
+              <X className="size-6" />
+            </button>
+          </motion.div>
+        </motion.div>
+      )}
+    </>
   );
 };
 

@@ -50,9 +50,9 @@ function App() {
               <Route path="/admin/create-entry/project" element={<CreateProjectEntry />} />
               <Route path="/admin/create-entry/crew" element={<CreateCrewEntry />} />
               <Route path="/admin/create-entry/gear" element={<CreateGearEntry />} />
-              <Route path="/admin/update-entry/project" element={<UpdateProjectEntry />} />
-              <Route path="/admin/update-entry/crew" element={<UpdateCrewEntry />} />
-              <Route path="/admin/update-entry/gear" element={<UpdateGearEntry />} />
+              <Route path="/admin/update-entry/project/:id" element={<UpdateProjectEntry />} />
+              <Route path="/admin/update-entry/crew/:id" element={<UpdateCrewEntry />} />
+              <Route path="/admin/update-entry/gear/:id" element={<UpdateGearEntry />} />
             </Route>
           </Route>
         </Routes>

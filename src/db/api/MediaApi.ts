@@ -268,6 +268,28 @@ export async function getProjectMedia(projectId: number) {
   return data;
 }
 
+export async function getGearMedia(gearId: number) {
+  const { data, error } = await supabase
+    .from("media")
+    .select("*")
+    .eq("gear_id", gearId)
+    .order("display_order", { ascending: true });
+
+  if (error) throw error;
+  return data;
+}
+
+export async function getCrewMedia(crewId: number) {
+  const { data, error } = await supabase
+    .from("media")
+    .select("*")
+    .eq("crew_id", crewId)
+    .order("display_order", { ascending: true });
+
+  if (error) throw error;
+  return data;
+}
+
 export async function updateMediaDisplayOrder(mediaId: number, displayOrder: number) {
   const { data, error } = await supabase
     .from("media")
