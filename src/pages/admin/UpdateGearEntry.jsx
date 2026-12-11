@@ -7,7 +7,7 @@ import {
 } from "@/components/fileUploader/application/file-upload/file-upload-base";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { updateGear, getGear } from "@/db/api/gearApi";
+import { updateGear, getGear } from "@/db/api/GearApi";
 import {
   uploadMultipleToTemp,
   moveTempToGear,
