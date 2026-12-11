@@ -72,8 +72,10 @@ export default function CreateCrewEntry() {
       tempUploaded: false,
     }));
 
+    // Capture startIndex from the functional update to avoid stale closure
+    let startIndex = 0;
     setFiles((prev) => {
-      const startIndex = prev.length;
+      startIndex = prev.length;
       const updated = [...prev, ...newFiles];
       if (prev.length === 0 && newFiles.length > 0) {
         setThumbnailIndex(0);
@@ -81,7 +83,6 @@ export default function CreateCrewEntry() {
       return updated;
     });
 
-    const startIndex = files.length;
     uploadToTemp(
       newFiles.map((f) => f.file),
       startIndex,
