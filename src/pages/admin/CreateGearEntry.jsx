@@ -5,7 +5,7 @@ import {
   FileListItemProgressBar,
   FileListItemProgressFill,
 } from "@/components/fileUploader/application/file-upload/file-upload-base";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { createGear } from "../../db/api/GearApi";
 import { uploadMultipleToTemp, moveTempToGear, cleanupTempUploads } from "@/db/api/MediaApi";
