@@ -7,7 +7,7 @@ import {
 } from "@/components/fileUploader/application/file-upload/file-upload-base";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { createGear } from "../../db/api/gearApi";
+import { createGear } from "../../db/api/GearApi";
 import { uploadMultipleToTemp, moveTempToGear, cleanupTempUploads } from "@/db/api/MediaApi";
 import { Constants } from "../../db/helpers/database.types";
 import DropDown from "../../components/dropDown/DropDownButton";
