@@ -15,6 +15,7 @@ import {
   getCrewMedia,
 } from "@/db/api/MediaApi";
 import { supabase } from "@/db/utils/supabaseClient";
+import PreviewModal from "@/components/admin/PreviewModal";
 
 export default function UpdateCrewEntry() {
   const navigate = useNavigate();
@@ -28,6 +29,7 @@ export default function UpdateCrewEntry() {
   const [tempUploads, setTempUploads] = useState([]);
   const [isUploading, setIsUploading] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [existingMedia, setExistingMedia] = useState([]);
 
   const [formData, setFormData] = useState({
@@ -313,7 +315,8 @@ export default function UpdateCrewEntry() {
   }
 
   return (
-    <div className="w-full h-full p-5">
+    <>
+      <div className="w-full h-full p-5">
       <div className="w-full h-full grid grid-rows-[9vh_1fr] p-4 bg-white/5 rounded-lg">
         <div className="grid grid-rows-[6vh_3vh] gap-3">
           <div className="flex items-center justify-between">
@@ -327,6 +330,7 @@ export default function UpdateCrewEntry() {
             </button>
             <div className="flex items-center justify-end gap-4">
               <button
+                onClick={() => setIsPreviewOpen(true)}
                 className="flex items-center gap-2 py-3 px-4 bg-white rounded-lg text-prod-pink transition-colors hover:bg-prod-pink/90 hover:text-white"
                 disabled={isSubmitting}
               >
@@ -410,5 +414,15 @@ export default function UpdateCrewEntry() {
         </div>
       </div>
     </div>
+      <PreviewModal
+        isOpen={isPreviewOpen}
+        onClose={() => setIsPreviewOpen(false)}
+        type="crew"
+        formData={formData}
+        files={files}
+        thumbnailIndex={thumbnailIndex}
+        tempUploads={tempUploads}
+      />
+    </>
   );
 }

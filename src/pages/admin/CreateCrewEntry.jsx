@@ -9,6 +9,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { createCrew } from "../../db/api/CrewApi";
 import { uploadMultipleToTemp, moveTempToCrew, cleanupTempUploads } from "@/db/api/MediaApi";
+import PreviewModal from "@/components/admin/PreviewModal";
 
 export default function CreateCrewEntry() {
   const navigate = useNavigate();
@@ -18,6 +19,7 @@ export default function CreateCrewEntry() {
   const [thumbnailIndex, setThumbnailIndex] = useState(0);
   const [tempUploads, setTempUploads] = useState([]);
   const [isUploading, setIsUploading] = useState(false);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   const [formData, setFormData] = useState({
     id: "",
@@ -225,101 +227,115 @@ export default function CreateCrewEntry() {
   }, []);
 
   return (
-    <div className="w-full h-full p-5">
-      <div className="w-full h-full grid grid-rows-[9vh_1fr] p-4 bg-white/5 rounded-lg">
-        <div className="grid grid-rows-[6vh_3vh] gap-3">
-          <div className="flex items-center justify-between">
-            <button
-              onClick={handleBack}
-              disabled={isSubmitting}
-              className="flex items-center gap-2 py-3 px-4 bg-white rounded-lg text-black transition-colors hover:bg-prod-pink hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <ArrowLeft size={22} />
-              <span className="text-2xl uppercase">Back</span>
-            </button>
-            <div className="flex items-center justify-end gap-4">
+    <>
+      <div className="w-full h-full p-5">
+        <div className="w-full h-full grid grid-rows-[9vh_1fr] p-4 bg-white/5 rounded-lg">
+          <div className="grid grid-rows-[6vh_3vh] gap-3">
+            <div className="flex items-center justify-between">
               <button
-                className="flex items-center gap-2 py-3 px-4 bg-white rounded-lg text-prod-pink transition-colors hover:bg-prod-pink/90 hover:text-white"
+                onClick={handleBack}
                 disabled={isSubmitting}
+                className="flex items-center gap-2 py-3 px-4 bg-white rounded-lg text-black transition-colors hover:bg-prod-pink hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <Eye size={20} />
-                <span className="text-2xl uppercase">Preview</span>
+                <ArrowLeft size={22} />
+                <span className="text-2xl uppercase">Back</span>
               </button>
-              <button
-                onClick={handleSubmit}
-                disabled={isSubmitting}
-                className="flex items-center gap-2 py-3 px-4 bg-prod-pink rounded-lg text-black transition-colors hover:bg-prod-pink/90 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <Upload size={20} />
-                <span className="text-2xl uppercase">
-                  {isSubmitting ? "Creating..." : "Create"}
-                </span>
-              </button>
-            </div>
-          </div>
-
-          {error && (
-            <div className="flex items-center gap-2 px-6 py-5 bg-red-500/20 border border-red-500/50 rounded-lg text-red-300">
-              <AlertCircle size={20} className="shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-        </div>
-
-        <div className="grid grid-cols-[60%_40%] pt-10">
-          <div className="flex flex-col gap-4 px-6 pr-10">
-            <div className="uppercase text-4xl text-prod-pink">Entry Details</div>
-            <div className="grid grid-cols-6 gap-5">
-              <div className="flex flex-col gap-1 col-span-3">
-                <label className="text-sm font-medium text-gray-300">Crew Name *</label>
-                <input
-                  type="text"
-                  name="title"
-                  placeholder="Juan dela Cruz"
-                  value={formData.crew_name}
-                  onChange={handleInputChange}
+              <div className="flex items-center justify-end gap-4">
+                <button
+                  onClick={() => {
+                    if (validateForm()) setIsPreviewOpen(true);
+                  }}
+                  className="flex items-center gap-2 py-3 px-4 bg-white rounded-lg text-prod-pink transition-colors hover:bg-prod-pink/90 hover:text-white"
                   disabled={isSubmitting}
-                  className="border-2 w-full border-white/40 rounded-lg h-[3.5vh] font-prodFont p-2 bg-white/5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-prod-pink focus:border-transparent transition-colors duration-100 disabled:opacity-50"
-                />
+                >
+                  <Eye size={20} />
+                  <span className="text-2xl uppercase">Preview</span>
+                </button>
+                <button
+                  onClick={handleSubmit}
+                  disabled={isSubmitting}
+                  className="flex items-center gap-2 py-3 px-4 bg-prod-pink rounded-lg text-black transition-colors hover:bg-prod-pink/90 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Upload size={20} />
+                  <span className="text-2xl uppercase">
+                    {isSubmitting ? "Creating..." : "Create"}
+                  </span>
+                </button>
               </div>
             </div>
+
+            {error && (
+              <div className="flex items-center gap-2 px-6 py-5 bg-red-500/20 border border-red-500/50 rounded-lg text-red-300">
+                <AlertCircle size={20} className="shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
           </div>
 
-          <div className="flex flex-col h-full pr-6">
-            <div className="h-full rounded-lg flex flex-col overflow-hidden">
-              <FileUpload.Root className="flex flex-col h-full">
-                <div className="sticky top-0 z-10 bg-white/5">
-                  <FileUpload.DropZone
-                    onDropFiles={handleDrop}
-                    accept="image/*"
+          <div className="grid grid-cols-[60%_40%] pt-10">
+            <div className="flex flex-col gap-4 px-6 pr-10">
+              <div className="uppercase text-4xl text-prod-pink">Entry Details</div>
+              <div className="grid grid-cols-6 gap-5">
+                <div className="flex flex-col gap-1 col-span-3">
+                  <label className="text-sm font-medium text-gray-300">Crew Name *</label>
+                  <input
+                    type="text"
+                    name="crew_name"
+                    placeholder="Juan dela Cruz"
+                    value={formData.crew_name}
+                    onChange={handleInputChange}
                     disabled={isSubmitting}
+                    className="border-2 w-full border-white/40 rounded-lg h-[3.5vh] font-prodFont p-2 bg-white/5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-prod-pink focus:border-transparent transition-colors duration-100 disabled:opacity-50"
                   />
                 </div>
-                <div className="flex-1 overflow-y-auto pr-1">
-                  <FileUpload.List className="h-0">
-                    {files.map((f, index) => (
-                      <FileUpload.ListItemProgressBar
-                        key={f.id}
-                        name={f.name}
-                        size={f.size}
-                        progress={f.progress}
-                        failed={f.failed}
-                        isThumbnail={index === thumbnailIndex}
-                        onDelete={() => handleDelete(f.id)}
-                        onRetry={() => handleRetry(f.id)}
-                        onSetThumbnail={() => handleSetThumbnail(f.id)}
-                        index={index}
-                        onReorder={handleReorder}
-                        file={f.file}
-                      />
-                    ))}
-                  </FileUpload.List>
-                </div>
-              </FileUpload.Root>
+              </div>
+            </div>
+
+            <div className="flex flex-col h-full pr-6">
+              <div className="h-full rounded-lg flex flex-col overflow-hidden">
+                <FileUpload.Root className="flex flex-col h-full">
+                  <div className="sticky top-0 z-10 bg-white/5">
+                    <FileUpload.DropZone
+                      onDropFiles={handleDrop}
+                      accept="image/*"
+                      disabled={isSubmitting}
+                    />
+                  </div>
+                  <div className="flex-1 overflow-y-auto pr-1">
+                    <FileUpload.List className="h-0">
+                      {files.map((f, index) => (
+                        <FileUpload.ListItemProgressBar
+                          key={f.id}
+                          name={f.name}
+                          size={f.size}
+                          progress={f.progress}
+                          failed={f.failed}
+                          isThumbnail={index === thumbnailIndex}
+                          onDelete={() => handleDelete(f.id)}
+                          onRetry={() => handleRetry(f.id)}
+                          onSetThumbnail={() => handleSetThumbnail(f.id)}
+                          index={index}
+                          onReorder={handleReorder}
+                          file={f.file}
+                        />
+                      ))}
+                    </FileUpload.List>
+                  </div>
+                </FileUpload.Root>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
+      <PreviewModal
+        isOpen={isPreviewOpen}
+        onClose={() => setIsPreviewOpen(false)}
+        type="crew"
+        formData={formData}
+        tempUploads={tempUploads}
+        thumbnailIndex={thumbnailIndex}
+        title={formData.crew_name}
+      />
+    </>
   );
 }

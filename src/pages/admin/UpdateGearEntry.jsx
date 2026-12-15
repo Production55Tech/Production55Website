@@ -17,6 +17,7 @@ import {
 import { Constants } from "@/db/helpers/database.types";
 import DropDown from "@/components/dropDown/DropDownButton";
 import { supabase } from "@/db/utils/supabaseClient";
+import PreviewModal from "@/components/admin/PreviewModal";
 
 export default function UpdateGearEntry() {
   const navigate = useNavigate();
@@ -31,6 +32,7 @@ export default function UpdateGearEntry() {
   const [isUploading, setIsUploading] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [existingMedia, setExistingMedia] = useState([]);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   const [formData, setFormData] = useState({
     equipment_name: "",
@@ -341,7 +343,8 @@ export default function UpdateGearEntry() {
   }
 
   return (
-    <div className="w-full h-full p-5">
+    <>
+      <div className="w-full h-full p-5">
       <div className="w-full h-full grid grid-rows-[9vh_1fr] p-4 bg-white/5 rounded-lg">
         <div className="grid grid-rows-[6vh_3vh] gap-3">
           <div className="flex items-center justify-between">
@@ -355,6 +358,7 @@ export default function UpdateGearEntry() {
             </button>
             <div className="flex items-center justify-end gap-4">
               <button
+                onClick={() => setIsPreviewOpen(true)}
                 className="flex items-center gap-2 py-3 px-4 bg-white rounded-lg text-prod-pink transition-colors hover:bg-prod-pink/90 hover:text-white"
                 disabled={isSubmitting}
               >
@@ -488,5 +492,15 @@ export default function UpdateGearEntry() {
         </div>
       </div>
     </div>
+      <PreviewModal
+        isOpen={isPreviewOpen}
+        onClose={() => setIsPreviewOpen(false)}
+        type="gear"
+        formData={formData}
+        files={files}
+        thumbnailIndex={thumbnailIndex}
+        tempUploads={tempUploads}
+      />
+    </>
   );
 }
