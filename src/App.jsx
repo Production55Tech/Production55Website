@@ -6,6 +6,7 @@ import CrewMember from "./pages/client/CrewMember";
 import Gear from "./pages/client/Gear";
 import Contact from "./pages/client/Contact";
 import AboutUs from "./pages/client/AboutUs";
+import DetailedProjectPage from "./pages/client/DetailedProjectPage";
 import AdminLogin from "./pages/admin/AdminLogin";
 import AdminProjectDashboard from "./pages/admin/AdminProjectDashboard";
 import AdminCrewDashboard from "./pages/admin/AdminCrewDashboard";
@@ -21,6 +22,7 @@ import CreateGearEntry from "./pages/admin/CreateGearEntry";
 import UpdateProjectEntry from "./pages/admin/UpdateProjectEntry";
 import UpdateCrewEntry from "./pages/admin/UpdateCrewEntry";
 import UpdateGearEntry from "./pages/admin/UpdateGearEntry";
+import PreviewProjectEntry from "./pages/admin/PreviewProjectEntry";
 
 function App() {
   return (
@@ -35,6 +37,7 @@ function App() {
             <Route path="/gears" element={<Gear />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/about-us" element={<AboutUs />} />
+            <Route path="/gallery/:slug" element={<DetailedProjectPage />} />
             <Route path="*" element={<NotFound />} />
           </Route>
 
@@ -43,6 +46,9 @@ function App() {
           </Route>
 
           <Route element={<RequireAdmin />}>
+            <Route element={<ClientPageLayout />}>
+              <Route path="/admin/preview/:slug" element={<PreviewProjectEntry />} />
+            </Route>
             <Route element={<AdminPageLayout />}>
               <Route path="/admin/dashboard/project" element={<AdminProjectDashboard />} />
               <Route path="/admin/dashboard/crew" element={<AdminCrewDashboard />} />

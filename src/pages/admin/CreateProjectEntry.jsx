@@ -1,4 +1,4 @@
-import { ArrowLeft, Upload, Eye, AlertCircle, CheckCircle, ImageIcon, Loader2 } from "lucide-react";
+import { ArrowLeft, Upload, Eye, AlertCircle } from "lucide-react";
 import {
   FileUpload,
   FileUploadDropZone,
@@ -9,7 +9,6 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { createProject } from "@/db/api/ProjectApi";
 import { uploadMultipleToTemp, moveTempToProject, cleanupTempUploads } from "@/db/api/MediaApi";
-import PreviewModal from "@/components/admin/PreviewModal";
 
 export default function CreateProjectEntry() {
   const navigate = useNavigate();
@@ -19,7 +18,6 @@ export default function CreateProjectEntry() {
   const [thumbnailIndex, setThumbnailIndex] = useState(0);
   const [tempUploads, setTempUploads] = useState([]);
   const [isUploading, setIsUploading] = useState(false);
-  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   const [formData, setFormData] = useState({
     title: "",
@@ -230,7 +228,24 @@ export default function CreateProjectEntry() {
 
   const handlePreview = () => {
     if (!validateForm()) return;
-    setIsPreviewOpen(true);
+    // Store preview data in sessionStorage for the preview page
+    const previewData = {
+      title: formData.title,
+      slug: formData.slug,
+      director: formData.director,
+      client: formData.client,
+      brief_description: formData.brief_description,
+      full_description: formData.full_description,
+      thumbnailIndex,
+      tempUploads: tempUploads.map((t) => ({
+        tempPath: t.tempPath,
+        fileName: t.fileName,
+        size: t.size,
+      })),
+      timestamp: Date.now(),
+    };
+    sessionStorage.setItem(`project-preview-${formData.slug}`, JSON.stringify(previewData));
+    window.open(`/admin/preview/${formData.slug}`, "_blank");
   };
 
   const handleBack = async () => {
@@ -245,7 +260,6 @@ export default function CreateProjectEntry() {
   }, []);
 
   return (
-    <>
       <div className="w-full h-full p-5">
         <div className="w-full h-full grid grid-rows-[9vh_1fr] p-4 bg-white/5 rounded-lg">
           <div className="grid grid-rows-[6vh_3vh] gap-3">
@@ -412,18 +426,5 @@ export default function CreateProjectEntry() {
           </div>
         </div>
       </div>
-
-      <PreviewModal
-        isOpen={isPreviewOpen}
-        onClose={() => setIsPreviewOpen(false)}
-        type="project"
-        formData={formData}
-        tempUploads={tempUploads}
-        thumbnailIndex={thumbnailIndex}
-        title={formData.title}
-        slug={formData.slug}
-        publicRoute="/preview/project/:slug"
-      />
-    </>
   );
 }

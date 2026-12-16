@@ -15,7 +15,6 @@ import {
   getProjectMedia,
 } from "@/db/api/MediaApi";
 import { supabase } from "@/db/utils/supabaseClient";
-import PreviewModal from "@/components/admin/PreviewModal";
 
 export default function UpdateProjectEntry() {
   const navigate = useNavigate();
@@ -29,7 +28,6 @@ export default function UpdateProjectEntry() {
   const [tempUploads, setTempUploads] = useState([]);
   const [isUploading, setIsUploading] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [existingMedia, setExistingMedia] = useState([]);
 
   const [formData, setFormData] = useState({
@@ -334,7 +332,6 @@ export default function UpdateProjectEntry() {
   }
 
   return (
-    <>
       <div className="w-full h-full p-5">
       <div className="w-full h-full grid grid-rows-[9vh_1fr] p-4 bg-white/5 rounded-lg">
         <div className="grid grid-rows-[6vh_3vh] gap-3">
@@ -349,7 +346,27 @@ export default function UpdateProjectEntry() {
             </button>
             <div className="flex items-center justify-end gap-4">
               <button
-                onClick={() => { if (validateForm()) setIsPreviewOpen(true); }}
+                onClick={() => {
+                  if (validateForm()) {
+                    const previewData = {
+                      title: formData.title,
+                      slug: formData.slug,
+                      director: formData.director,
+                      client: formData.client,
+                      brief_description: formData.brief_description,
+                      full_description: formData.full_description,
+                      thumbnailIndex,
+                      tempUploads: tempUploads.map((t) => ({
+                        tempPath: t.tempPath,
+                        fileName: t.fileName,
+                        size: t.size,
+                      })),
+                      timestamp: Date.now(),
+                    };
+                    sessionStorage.setItem(`project-preview-${formData.slug}`, JSON.stringify(previewData));
+                    window.open(`/gallery/${formData.slug}`, "_blank");
+                  }
+                }}
                 className="flex items-center gap-2 py-3 px-4 bg-white rounded-lg text-prod-pink transition-colors hover:bg-prod-pink/90 hover:text-white"
                 disabled={isSubmitting}
               >
@@ -502,17 +519,5 @@ export default function UpdateProjectEntry() {
         </div>
       </div>
     </div>
-      <PreviewModal
-        isOpen={isPreviewOpen}
-        onClose={() => setIsPreviewOpen(false)}
-        type="project"
-        formData={formData}
-        tempUploads={tempUploads}
-        thumbnailIndex={thumbnailIndex}
-        title={formData.title}
-        slug={formData.slug}
-        publicRoute="/project/:slug"
-      />
-    </>
   );
 }

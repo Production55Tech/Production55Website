@@ -5,9 +5,10 @@ import ClientNavButton from "../../components/buttons/ClientNavButton";
 
 export default function ClientHeader() {
   return (
-    <header className="fixed top-0 z-50 w-full h-[6dvh] mt-4">
+    <header className="fixed top-0 z-50 w-full h-[6dvh] mt-4 mix-blend-exclusion">
       <div className="grid grid-cols-[3dvw_5dvw_3dvw] h-full items-center justify-between max-w-[11dvw] mx-auto group">
-        <ClientNavButton />
+        <div></div>
+        {/* <ClientNavButton /> */}
         <div className="">
           <Link to="/" className="flex items-center justify-center h-full">
             <img
@@ -22,7 +23,8 @@ export default function ClientHeader() {
             />
           </Link>
         </div>
-        <div className="">a</div>
+        <div></div>
+        {/* <div className="">a</div> */}
       </div>
     </header>
   );
