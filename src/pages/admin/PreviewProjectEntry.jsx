@@ -33,7 +33,8 @@ export default function PreviewProjectEntry() {
 
           const { tempUploads, thumbnailIndex } = parsed;
 
-          const thumbIsNewUpload = tempUploads && thumbnailIndex >= 0 && thumbnailIndex < tempUploads.length;
+          const thumbIsNewUpload =
+            tempUploads && thumbnailIndex >= 0 && thumbnailIndex < tempUploads.length;
 
           if (thumbIsNewUpload) {
             const thumbUpload = tempUploads[thumbnailIndex];
