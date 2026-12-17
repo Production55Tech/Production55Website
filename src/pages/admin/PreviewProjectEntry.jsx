@@ -50,7 +50,6 @@ export default function PreviewProjectEntry() {
           }
         }
 
-        // Fallback to database for update preview
         const projects = await getProjects();
         const project = projects.find((p) => p.slug === slug);
 
@@ -70,7 +69,6 @@ export default function PreviewProjectEntry() {
         }
 
         setThumbnailUrl(thumbnail.file_path);
-        // Use DB project data for update preview
         setPreviewData({
           title: project.title,
           slug: project.slug,
@@ -128,7 +126,7 @@ export default function PreviewProjectEntry() {
         <img src={thumbnailUrl} className="w-full h-full object-cover" />
         <HighlightHoverText
           text={title}
-          className="absolute bottom-5 left-5 text-white text-[13rem] font-prodFont-bold font-bold uppercase select-none [text-box:trim-both_cap_alphabetic]"
+          className="absolute bottom-5 left-5 text-white text-[13rem] font-prodFont-bold font-bold uppercase select-none leading-0 overflow-hidden"
         />
       </div>
     </div>
