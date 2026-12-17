@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
-import { getProjects } from "@/db/api/ProjectApi";
+import { getProjectBySlug } from "@/db/api/ProjectApi";
 import { getProjectMedia } from "@/db/api/MediaApi";
 import { Eye } from "lucide-react";
 import HighlightHoverText from "@/components/HighlightHoverText";
@@ -21,8 +21,7 @@ export default function DetailedProjectPage() {
       }
 
       try {
-        const projects = await getProjects();
-        const project = projects.find((p) => p.slug === slug);
+        const project = await getProjectBySlug(slug);
 
         if (!project) {
           setError("Project not found");
@@ -88,12 +87,6 @@ export default function DetailedProjectPage() {
     <div>
       {/* first page - Hero/Thumbnail */}
       <div className="w-full h-screen relative">
-        <div className="absolute top-6 right-4 z-10">
-          <div className="flex p-1 px-2 gap-1 bg-white text-black text-[0.9rem] font-prodFont uppercase rounded-lg justify-center items-center">
-            <Eye className="text-prod-pink" />
-            <span>Project View</span>
-          </div>
-        </div>
         <img src={thumbnailUrl} className="w-full h-full object-cover" />
         <HighlightHoverText
           text={title}

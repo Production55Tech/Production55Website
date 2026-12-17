@@ -281,20 +281,52 @@ export default function UpdateProjectEntry() {
 
       await updateProject(projectId, projectData);
 
+      // Separate new and existing files
+      const newFiles = files.filter((f) => !f.isExisting);
+      const existingFiles = files.filter((f) => f.isExisting);
+
+      // Find which file is the thumbnail (by ID)
+      const thumbnailFile = files[thumbnailIndex];
+      const thumbnailIsNew = thumbnailFile && !thumbnailFile.isExisting;
+      const thumbnailIsExisting = thumbnailFile && thumbnailFile.isExisting;
+
+      // Calculate thumbnail index for NEW files only (for moveTempToProject)
+      const newFileThumbnailIndex = thumbnailIsNew
+        ? newFiles.findIndex((f) => f.id === thumbnailFile.id)
+        : -1; // No new file is thumbnail
+
+      // 1. Upload new files to project
       if (tempUploads.length > 0) {
-        await moveTempToProject(tempUploads, projectId, thumbnailIndex);
+        await moveTempToProject(tempUploads, projectId, newFileThumbnailIndex);
       }
 
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        if (file.isExisting && file.mediaId) {
+      // 2. Update existing media: set display_order and is_thumbnail
+      // First, reset all existing to not thumbnail
+      for (let i = 0; i < existingFiles.length; i++) {
+        const file = existingFiles[i];
+        if (file.mediaId) {
+          const isThumbnail = thumbnailIsExisting && file.id === thumbnailFile.id;
           await supabase
             .from("media")
             .update({
               display_order: i,
-              is_thumbnail: i === thumbnailIndex,
+              is_thumbnail: isThumbnail,
             })
             .eq("id", file.mediaId);
+        }
+      }
+
+      // 3. If thumbnail is a NEW file, we already set it in moveTempToProject
+      // But we also need to ensure existing media don't have is_thumbnail=true
+      // (moveTempToProject only sets thumbnail for new files)
+      if (thumbnailIsNew) {
+        for (const file of existingFiles) {
+          if (file.mediaId) {
+            await supabase
+              .from("media")
+              .update({ is_thumbnail: false })
+              .eq("id", file.mediaId);
+          }
         }
       }
 

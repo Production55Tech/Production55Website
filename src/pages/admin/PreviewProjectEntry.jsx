@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
-import { getProjects } from "@/db/api/ProjectApi";
+import { getProjectBySlug } from "@/db/api/ProjectApi";
 import { getProjectMedia } from "@/db/api/MediaApi";
 import { supabase } from "@/db/utils/supabaseClient";
 import { Eye } from "lucide-react";
@@ -33,11 +33,10 @@ export default function PreviewProjectEntry() {
 
           const { tempUploads, thumbnailIndex } = parsed;
 
-          if (tempUploads && tempUploads.length > 0) {
-            const thumbIndex =
-              thumbnailIndex >= 0 && thumbnailIndex < tempUploads.length ? thumbnailIndex : 0;
-            const thumbUpload = tempUploads[thumbIndex];
+          const thumbIsNewUpload = tempUploads && thumbnailIndex >= 0 && thumbnailIndex < tempUploads.length;
 
+          if (thumbIsNewUpload) {
+            const thumbUpload = tempUploads[thumbnailIndex];
             if (thumbUpload?.tempPath) {
               const { data } = supabase.storage.from("media").getPublicUrl(thumbUpload.tempPath);
               setThumbnailUrl(data.publicUrl);
@@ -47,8 +46,7 @@ export default function PreviewProjectEntry() {
           }
         }
 
-        const projects = await getProjects();
-        const project = projects.find((p) => p.slug === slug);
+        const project = await getProjectBySlug(slug);
 
         if (!project) {
           setError("Project not found");
@@ -66,14 +64,15 @@ export default function PreviewProjectEntry() {
         }
 
         setThumbnailUrl(thumbnail.file_path);
-        setPreviewData({
+        setPreviewData((prev) => ({
           title: project.title,
           slug: project.slug,
           director: project.director,
           client: project.client,
           brief_description: project.brief_description,
           full_description: project.full_description,
-        });
+          ...prev,
+        }));
       } catch (err) {
         console.error("Error fetching preview:", err);
         setError("Failed to load preview");

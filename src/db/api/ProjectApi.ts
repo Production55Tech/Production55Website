@@ -34,6 +34,20 @@ export async function updateProject(id: Project["id"], changes: ProjectUpdate) {
   return data;
 }
 
+export async function getProjectBySlug(slug: string) {
+  const { data, error } = await supabase
+    .from("project")
+    .select("*")
+    .eq("slug", slug)
+    .single();
+
+  if (error) {
+    if (error.code === "PGRST116") return null; // Not found
+    throw error;
+  }
+  return data;
+}
+
 export async function deleteProject(idOrRow: Project["id"] | Project) {
   const id = typeof idOrRow === "object" ? idOrRow.id : idOrRow;
 
