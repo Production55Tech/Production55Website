@@ -38,10 +38,8 @@ function App() {
             <Route path="/contact" element={<Contact />} />
             <Route path="/about-us" element={<AboutUs />} />
             <Route path="/gallery/:slug" element={<DetailedProjectPage />} />
-            <Route path="*" element={<NotFound />} />
-
             <Route path="/admin/preview/:slug" element={<PreviewProjectEntry />} />
-            <Route path="/gallery/:slug" element={<DetailedProjectPage />} />
+            <Route path="*" element={<NotFound />} />
           </Route>
 
           <Route element={<RedirectIfAuthed />}>

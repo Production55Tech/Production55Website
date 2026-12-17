@@ -290,18 +290,13 @@ export default function UpdateProjectEntry() {
       const thumbnailIsNew = thumbnailFile && !thumbnailFile.isExisting;
       const thumbnailIsExisting = thumbnailFile && thumbnailFile.isExisting;
 
-      // Calculate thumbnail index for NEW files only (for moveTempToProject)
       const newFileThumbnailIndex = thumbnailIsNew
         ? newFiles.findIndex((f) => f.id === thumbnailFile.id)
-        : -1; // No new file is thumbnail
-
-      // 1. Upload new files to project
+        : -1;
       if (tempUploads.length > 0) {
         await moveTempToProject(tempUploads, projectId, newFileThumbnailIndex);
       }
 
-      // 2. Update existing media: set display_order and is_thumbnail
-      // First, reset all existing to not thumbnail
       for (let i = 0; i < existingFiles.length; i++) {
         const file = existingFiles[i];
         if (file.mediaId) {
@@ -316,16 +311,10 @@ export default function UpdateProjectEntry() {
         }
       }
 
-      // 3. If thumbnail is a NEW file, we already set it in moveTempToProject
-      // But we also need to ensure existing media don't have is_thumbnail=true
-      // (moveTempToProject only sets thumbnail for new files)
       if (thumbnailIsNew) {
         for (const file of existingFiles) {
           if (file.mediaId) {
-            await supabase
-              .from("media")
-              .update({ is_thumbnail: false })
-              .eq("id", file.mediaId);
+            await supabase.from("media").update({ is_thumbnail: false }).eq("id", file.mediaId);
           }
         }
       }
@@ -364,7 +353,7 @@ export default function UpdateProjectEntry() {
   }
 
   return (
-      <div className="w-full h-full p-5">
+    <div className="w-full h-full p-5">
       <div className="w-full h-full grid grid-rows-[9vh_1fr] p-4 bg-white/5 rounded-lg">
         <div className="grid grid-rows-[6vh_3vh] gap-3">
           <div className="flex items-center justify-between">
@@ -378,7 +367,7 @@ export default function UpdateProjectEntry() {
             </button>
             <div className="flex items-center justify-end gap-4">
               <a
-                href={`/gallery/${formData.slug}`}
+                href={`/admin/preview/${formData.slug}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(e) => {
@@ -386,6 +375,10 @@ export default function UpdateProjectEntry() {
                     e.preventDefault();
                     return;
                   }
+                  const existingCount = files.filter((f) => f.isExisting).length;
+                  const tempUploadThumbnailIndex =
+                    thumbnailIndex >= existingCount ? thumbnailIndex - existingCount : -1;
+
                   const previewData = {
                     title: formData.title,
                     slug: formData.slug,
@@ -393,7 +386,7 @@ export default function UpdateProjectEntry() {
                     client: formData.client,
                     brief_description: formData.brief_description,
                     full_description: formData.full_description,
-                    thumbnailIndex,
+                    thumbnailIndex: tempUploadThumbnailIndex,
                     tempUploads: tempUploads.map((t) => ({
                       tempPath: t.tempPath,
                       fileName: t.fileName,
@@ -401,10 +394,13 @@ export default function UpdateProjectEntry() {
                     })),
                     timestamp: Date.now(),
                   };
-                  localStorage.setItem(`project-preview-${formData.slug}`, JSON.stringify(previewData));
+                  localStorage.setItem(
+                    `project-preview-${formData.slug}`,
+                    JSON.stringify(previewData),
+                  );
                 }}
                 className="flex items-center gap-2 py-3 px-4 bg-white rounded-lg text-prod-pink transition-colors hover:bg-prod-pink/90 hover:text-white"
-                style={isSubmitting ? { opacity: 0.5, pointerEvents: 'none' } : {}}
+                style={isSubmitting ? { opacity: 0.5, pointerEvents: "none" } : {}}
               >
                 <Eye size={20} />
                 <span className="text-2xl uppercase">Preview</span>
