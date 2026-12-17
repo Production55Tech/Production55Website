@@ -39,6 +39,9 @@ function App() {
             <Route path="/about-us" element={<AboutUs />} />
             <Route path="/gallery/:slug" element={<DetailedProjectPage />} />
             <Route path="*" element={<NotFound />} />
+
+            <Route path="/admin/preview/:slug" element={<PreviewProjectEntry />} />
+            <Route path="/gallery/:slug" element={<PreviewProjectEntry />} />
           </Route>
 
           <Route element={<RedirectIfAuthed />}>
@@ -46,9 +49,6 @@ function App() {
           </Route>
 
           <Route element={<RequireAdmin />}>
-            <Route element={<ClientPageLayout />}>
-              <Route path="/admin/preview/:slug" element={<PreviewProjectEntry />} />
-            </Route>
             <Route element={<AdminPageLayout />}>
               <Route path="/admin/dashboard/project" element={<AdminProjectDashboard />} />
               <Route path="/admin/dashboard/crew" element={<AdminCrewDashboard />} />

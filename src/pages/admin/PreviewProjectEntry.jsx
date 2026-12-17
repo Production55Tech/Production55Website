@@ -28,24 +28,21 @@ export default function PreviewProjectEntry() {
 
         if (previewDataStr) {
           const parsed = JSON.parse(previewDataStr);
+          setPreviewData(parsed);
+          isCreationPreview = true;
 
-          if (Date.now() - parsed.timestamp < 10 * 60 * 1000) {
-            setPreviewData(parsed);
-            isCreationPreview = true;
+          const { tempUploads, thumbnailIndex } = parsed;
 
-            const { tempUploads, thumbnailIndex } = parsed;
+          if (tempUploads && tempUploads.length > 0) {
+            const thumbIndex =
+              thumbnailIndex >= 0 && thumbnailIndex < tempUploads.length ? thumbnailIndex : 0;
+            const thumbUpload = tempUploads[thumbIndex];
 
-            if (tempUploads && tempUploads.length > 0) {
-              const thumbIndex =
-                thumbnailIndex >= 0 && thumbnailIndex < tempUploads.length ? thumbnailIndex : 0;
-              const thumbUpload = tempUploads[thumbIndex];
-
-              if (thumbUpload?.tempPath) {
-                const { data } = supabase.storage.from("media").getPublicUrl(thumbUpload.tempPath);
-                setThumbnailUrl(data.publicUrl);
-                setLoading(false);
-                return;
-              }
+            if (thumbUpload?.tempPath) {
+              const { data } = supabase.storage.from("media").getPublicUrl(thumbUpload.tempPath);
+              setThumbnailUrl(data.publicUrl);
+              setLoading(false);
+              return;
             }
           }
         }

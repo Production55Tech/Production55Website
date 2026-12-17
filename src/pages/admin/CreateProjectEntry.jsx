@@ -226,8 +226,11 @@ export default function CreateProjectEntry() {
     }
   };
 
-  const handlePreview = () => {
-    if (!validateForm()) return;
+  const handlePreview = (e) => {
+    if (!validateForm()) {
+      e.preventDefault();
+      return;
+    }
     // Store preview data in sessionStorage for the preview page
     const previewData = {
       title: formData.title,
@@ -245,7 +248,7 @@ export default function CreateProjectEntry() {
       timestamp: Date.now(),
     };
     sessionStorage.setItem(`project-preview-${formData.slug}`, JSON.stringify(previewData));
-    window.open(`/admin/preview/${formData.slug}`, "_blank");
+    // Let the anchor tag handle navigation
   };
 
   const handleBack = async () => {
@@ -273,14 +276,17 @@ export default function CreateProjectEntry() {
                 <span className="text-2xl uppercase">Back</span>
               </button>
               <div className="flex items-center justify-end gap-4">
-                <button
+                <a
+                  href={`/admin/preview/${formData.slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   onClick={handlePreview}
-                  className="flex items-center gap-2 py-3 px-4 bg-white rounded-lg text-prod-pink transition-colors hover:bg-prod-pink/90 hover:text-white"
-                  disabled={isSubmitting}
+                  className="flex items-center gap-2 py-3 px-4 bg-white rounded-lg text-prod-pink transition-colors hover:bg-prod-pink/90 hover:text-white pointer-events-auto"
+                  style={isSubmitting ? { opacity: 0.5, pointerEvents: 'none' } : {}}
                 >
                   <Eye size={20} />
                   <span className="text-2xl uppercase">Preview</span>
-                </button>
+                </a>
                 <button
                   onClick={handleSubmit}
                   disabled={isSubmitting}

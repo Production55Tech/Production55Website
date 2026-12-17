@@ -345,34 +345,38 @@ export default function UpdateProjectEntry() {
               <span className="text-2xl uppercase">Back</span>
             </button>
             <div className="flex items-center justify-end gap-4">
-              <button
-                onClick={() => {
-                  if (validateForm()) {
-                    const previewData = {
-                      title: formData.title,
-                      slug: formData.slug,
-                      director: formData.director,
-                      client: formData.client,
-                      brief_description: formData.brief_description,
-                      full_description: formData.full_description,
-                      thumbnailIndex,
-                      tempUploads: tempUploads.map((t) => ({
-                        tempPath: t.tempPath,
-                        fileName: t.fileName,
-                        size: t.size,
-                      })),
-                      timestamp: Date.now(),
-                    };
-                    sessionStorage.setItem(`project-preview-${formData.slug}`, JSON.stringify(previewData));
-                    window.open(`/gallery/${formData.slug}`, "_blank");
+              <a
+                href={`/gallery/${formData.slug}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => {
+                  if (!validateForm()) {
+                    e.preventDefault();
+                    return;
                   }
+                  const previewData = {
+                    title: formData.title,
+                    slug: formData.slug,
+                    director: formData.director,
+                    client: formData.client,
+                    brief_description: formData.brief_description,
+                    full_description: formData.full_description,
+                    thumbnailIndex,
+                    tempUploads: tempUploads.map((t) => ({
+                      tempPath: t.tempPath,
+                      fileName: t.fileName,
+                      size: t.size,
+                    })),
+                    timestamp: Date.now(),
+                  };
+                  sessionStorage.setItem(`project-preview-${formData.slug}`, JSON.stringify(previewData));
                 }}
                 className="flex items-center gap-2 py-3 px-4 bg-white rounded-lg text-prod-pink transition-colors hover:bg-prod-pink/90 hover:text-white"
-                disabled={isSubmitting}
+                style={isSubmitting ? { opacity: 0.5, pointerEvents: 'none' } : {}}
               >
                 <Eye size={20} />
                 <span className="text-2xl uppercase">Preview</span>
-              </button>
+              </a>
               <button
                 onClick={handleSubmit}
                 disabled={isSubmitting}
