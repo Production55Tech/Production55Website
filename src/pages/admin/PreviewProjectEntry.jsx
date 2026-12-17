@@ -23,7 +23,7 @@ export default function PreviewProjectEntry() {
 
       try {
         const previewDataKey = `project-preview-${slug}`;
-        const previewDataStr = sessionStorage.getItem(previewDataKey);
+        const previewDataStr = localStorage.getItem(previewDataKey);
         let isCreationPreview = false;
 
         if (previewDataStr) {
@@ -123,7 +123,7 @@ export default function PreviewProjectEntry() {
         <img src={thumbnailUrl} className="w-full h-full object-cover" />
         <HighlightHoverText
           text={title}
-          className="absolute bottom-5 left-5 text-white text-[13rem] font-prodFont-bold font-bold uppercase select-none leading-0 overflow-hidden"
+          className="absolute bottom-5 left-5 text-white text-[13rem] font-prodFont-bold font-bold uppercase select-none leading-0"
         />
       </div>
       {/* second page */}

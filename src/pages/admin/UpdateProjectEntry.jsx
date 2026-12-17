@@ -369,7 +369,7 @@ export default function UpdateProjectEntry() {
                     })),
                     timestamp: Date.now(),
                   };
-                  sessionStorage.setItem(`project-preview-${formData.slug}`, JSON.stringify(previewData));
+                  localStorage.setItem(`project-preview-${formData.slug}`, JSON.stringify(previewData));
                 }}
                 className="flex items-center gap-2 py-3 px-4 bg-white rounded-lg text-prod-pink transition-colors hover:bg-prod-pink/90 hover:text-white"
                 style={isSubmitting ? { opacity: 0.5, pointerEvents: 'none' } : {}}

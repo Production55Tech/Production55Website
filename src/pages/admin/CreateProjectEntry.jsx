@@ -231,7 +231,7 @@ export default function CreateProjectEntry() {
       e.preventDefault();
       return;
     }
-    // Store preview data in sessionStorage for the preview page
+    // Store preview data in localStorage for the preview page (shared across tabs)
     const previewData = {
       title: formData.title,
       slug: formData.slug,
@@ -247,7 +247,7 @@ export default function CreateProjectEntry() {
       })),
       timestamp: Date.now(),
     };
-    sessionStorage.setItem(`project-preview-${formData.slug}`, JSON.stringify(previewData));
+    localStorage.setItem(`project-preview-${formData.slug}`, JSON.stringify(previewData));
     // Let the anchor tag handle navigation
   };
 

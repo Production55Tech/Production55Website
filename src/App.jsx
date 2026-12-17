@@ -41,7 +41,7 @@ function App() {
             <Route path="*" element={<NotFound />} />
 
             <Route path="/admin/preview/:slug" element={<PreviewProjectEntry />} />
-            <Route path="/gallery/:slug" element={<PreviewProjectEntry />} />
+            <Route path="/gallery/:slug" element={<DetailedProjectPage />} />
           </Route>
 
           <Route element={<RedirectIfAuthed />}>
