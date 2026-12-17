@@ -129,6 +129,8 @@ export default function PreviewProjectEntry() {
           className="absolute bottom-5 left-5 text-white text-[13rem] font-prodFont-bold font-bold uppercase select-none leading-0 overflow-hidden"
         />
       </div>
+      {/* second page */}
+      <div className="w-full h-screen bg-black text-8xl">details here idk layout </div>
     </div>
   );
 }
